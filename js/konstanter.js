@@ -1,10 +1,14 @@
-/* Konstanter: maler, nivåer, signaturer, farger, tekststørrelser, oppsett,
+/* Konstanter: maler, nivåer, signaturer, farger, tekststørrelser,
    formater og eksempelbilder. Importerer ingenting, så den er ferdig før alle andre. */
 export var LAGRINGSNOKKEL = "dnt-ukens-turer-v1";
-// Innlegg og historie har plass til åtte turer. Karusellen fordeler listen på flere bilder.
+// Skjemaet tar åtte turer i innlegg og historie. Om de får plass i bildet, måles i
+// beregnTurkalender(). Karusellen fordeler listen på flere bilder.
 export var MAKS_TURER = 8;
 export var MAKS_KARUSELL = 20;
 export var HYTTER = window.HYTTER || [];
+// Adressen til Turposten som artifact på claude.ai. Rammen kjenner ikke sin egen adresse,
+// så hyttelenken bygges av denne (hytteLenke() i valg.js).
+export var ARTIFACT_ADRESSE = "https://claude.ai/artifact/4fCcVirNSJ7inLLzJknnXV";
 export var HYTTEMAPPE = "assets/img/hytter/";
 export var TURMAPPE = "assets/img/hytter/turer/";
 
@@ -13,32 +17,23 @@ export var TURMAPPE = "assets/img/hytter/turer/";
 export var GRAD = {
   "Enkel":    "#2E6B3E",
   "Middels":  "#316095",
-  "Krevende": "#D82D20",
+  "Krevende": "#D6001C",
   "Ekspert":  "#0F0F0F"
 };
 
-// To tekststørrelser. «Stor» er for turlag med mange seniorer blant deltakerne,
-// og tar plassen fra antall turer, ikke fra luften i designet.
-// Hver liste har fire trinn: trinn 0 er romsligst, trinn 3 er tettest.
-// Fra 16. oktober 2026 er det man leser for å bli med, minst 30 px i normal størrelse:
+// Tekststørrelsene i turlistene. Valget «Stor tekst» ble fjernet 8. desember 2026, så det er
+// bare ett sett. Hver liste har fire trinn: trinn 0 er romsligst, trinn 3 er tettest.
+// Fra 16. oktober 2026 er det man leser for å bli med, minst 30 px:
 // sted 30, turmål 34 og klokkeslett 36. 24 px i bildet blir bare ca. 8,7 px på en iPhone.
 // Dagsnavnet i datofeltet er 26 px. Datotallet er i ABC Social Extended Bold.
-// luft er polstringen over og under hver rad i «Bilde øverst», se beregnTurkalender().
+// luft er polstringen over og under hver dag i listen, se beregnTurkalender(). De mindre
+// størrelsene til kortet i «Stort bilde» gikk ut med oppsettet 8. desember 2026.
 export var TEKST = {
-  normal: {
-    chip: [124, 118, 112, 112], chipSmal: [112, 108, 104, 104],
-    dag: [26, 26, 26, 26], dato: [50, 48, 46, 46], datoSmal: [46, 44, 42, 42],
-    title: [38, 36, 34, 34], titleSmal: [36, 34, 34, 34],
-    meta: [32, 30, 30, 30], detalj: 26, tid: [40, 38, 36, 36],
-    luft: [30, 26, 22, 18]
-  },
-  stor: {
-    chip: [138, 132, 126, 126], chipSmal: [126, 120, 116, 116],
-    dag: [28, 28, 28, 28], dato: [56, 54, 52, 52], datoSmal: [52, 50, 48, 48],
-    title: [42, 40, 38, 38], titleSmal: [40, 38, 38, 38],
-    meta: [36, 34, 34, 34], detalj: 28, tid: [44, 42, 40, 40],
-    luft: [30, 26, 22, 18]
-  }
+  chip: [124, 118, 112, 112],
+  dag: [26, 26, 26, 26], dato: [50, 48, 46, 46],
+  title: [38, 36, 34, 34],
+  meta: [32, 30, 30, 30], detalj: 26, tid: [40, 38, 36, 36],
+  luft: [30, 26, 22, 18]
 };
 
 export var FORMATER = {
@@ -62,7 +57,7 @@ export var MALVALG = {
   meny:        { avsender: "hytte",  hjelp: "Dagens middag, gourmethelg eller pizzakveld." },
   arrangement: { avsender: "",       hjelp: "Ett arrangement: tur, kurs eller dugnad." },
   turtips:     { avsender: "",       hjelp: "Tips om ett turmål, med lengde, gradering og hvordan du kommer deg dit." },
-  postkort:    { avsender: "",       hjelp: "Et fint bilde med signatur og nesten ingen tekst. Budskapet skriver du i posteteksten." }
+  postkort:    { avsender: "",       hjelp: "Et fint bilde med signatur og nesten ingen tekst. Budskapet skriver du i teksten til innlegget." }
 };
 
 // Tittelfonten. Sporingen må være lik letter-spacing på .p-tittel, .a-tittel,
@@ -75,10 +70,12 @@ export var MAALTE_FONTER = ['700 40px "Whitman"', '500 24px "ABC Social Extended
 // Hvor mye tekst som står på bildet. Gjelder arrangement, turtips, sesong og meny.
 // Postkort-malen bruker alltid postkortnivået. Merkelapp er standard.
 // «Stort foto» ble til Merkelapp og «Foto og tekstfelt» til Plakat 14. oktober 2026.
+// I skjemaet heter de «Bare bilde», «Bilde med tittel» og «Bilde og tekst» fra 8. desember 2026
+// (index.html). Postkort er da bare malen, og merkelapp bare feltet og fargen.
 export var NIVAA = {
-  postkort:  { tekst: "Bare fotoet og en signatur. Budskapet skriver du i posteteksten." },
+  postkort:  { tekst: "Bare fotoet og en signatur. Budskapet skriver du i teksten til innlegget." },
   merkelapp: { tekst: "Fotoet fyller flaten, med merkelapp, kort tittel og opptil to fakta." },
-  plakat:    { tekst: "Foto øverst og all informasjonen på lys beige flate under." }
+  plakat:    { tekst: "Foto øverst, og tittel, opptil fire fakta med ikon og en kort tekst på lys flate under." }
 };
 
 // Tre postkortsignaturer. A er standard (14. oktober 2026). Bare stempelet (B) har logo.
@@ -98,27 +95,34 @@ export var FARGER = {
   host:   { navn: "Høst",   beskrivelse: "høstoransje",  bg: "var(--ny-oransje)",     fg: "var(--sort)" }
 };
 
-// Plassering av teksten i Merkelapp. Byttes med «Prøv en annen variant».
+// Plassering av teksten i Merkelapp. Byttes med «Ny variant».
 export var PLASSERINGER = { nede: "teksten nederst", oppe: "teksten øverst", midt: "teksten midtstilt" };
 
 export var ARR_TYPER = {
   arrangement: { hjelp: "Tur eller annet enkelt arrangement. Feltene «Passer for» og «Påmelding» er valgfrie." },
-  kurs:        { hjelp: "Kurs med pris og påmeldingsfrist. Tomme felt vises ikke i plakaten." },
+  kurs:        { hjelp: "Kurs med pris og påmeldingsfrist. Tomme felt vises ikke i bildet." },
   dugnad:      { hjelp: "Dugnad med hva folk skal ta med og hva som serveres. Tomme felt vises ikke." }
 };
 
-// Feltene som vises som etikett og verdi i plakaten, i denne rekkefølgen.
+// Faktafeltene i arrangement: felt, etikett (til forslaget til posttekst) og ikon (til bildet).
+// Rekkefølgen er den samme i skjemaet, i bildet og i postteksten. Plakat viser de fire første som
+// er fylt ut (FAKTA_MAKS), så det viktigste for typen står først: pris og frist i kurs, ta med og
+// servering i dugnad.
 export var ARR_INFO = [
-  ["arrTid", "Tid"], ["arrSted", "Sted"], ["arrPasserFor", "Passer for"], ["arrPris", "Pris"],
-  ["arrFrist", "Påmeldingsfrist"], ["arrTaMed", "Ta med"], ["arrServering", "Servering"], ["arrPamelding", "Påmelding"]
+  ["arrTid", "Tid", "klokke"], ["arrSted", "Sted", "sted"], ["arrPris", "Pris", "pris"],
+  ["arrFrist", "Påmeldingsfrist", "kalender"], ["arrTaMed", "Ta med", "sekk"], ["arrServering", "Servering", "bestikk"],
+  ["arrPasserFor", "Passer for", "folk"], ["arrPamelding", "Påmelding", "info"]
 ];
+// Så mange fakta med ikon viser bildet. Resten står bare i forslaget til posttekst.
+export var FAKTA_MAKS = { merkelapp: 2, plakat: 4 };
 export var ARR_FELT = ["arrTittel", "arrUnder", "arrDag", "arrDato", "arrMaaned", "arrTid", "arrSted", "arrTekst",
                 "arrPasserFor", "arrPris", "arrFrist", "arrTaMed", "arrServering", "arrPamelding"];
 
-// Faktafeltene i turtips, i denne rekkefølgen. Gradering vises med prikk i graderingsfargen.
+// Faktafeltene i turtips, i denne rekkefølgen, med etikett og ikon som i ARR_INFO. Lengde og
+// varighet står på samme linje i bildet, og gradering vises med prikk i graderingsfargen.
 export var TIPS_INFO = [
-  ["tipsLengde", "Lengde"], ["tipsVarighet", "Varighet"], ["tipsGrad", "Gradering"], ["tipsStart", "Start"],
-  ["tipsKollektiv", "Kollektivt"], ["tipsPasserFor", "Passer for"], ["tipsUnderveis", "Underveis"], ["tipsSesong", "Beste tid"]
+  ["tipsLengde", "Lengde", "rute"], ["tipsVarighet", "Varighet", "rute"], ["tipsGrad", "Gradering", ""], ["tipsStart", "Start", "sted"],
+  ["tipsKollektiv", "Kollektivt", "buss"], ["tipsPasserFor", "Passer for", "folk"], ["tipsUnderveis", "Underveis", "info"], ["tipsSesong", "Beste tid", "kalender"]
 ];
 export var TIPS_FELT = ["tipsTittel", "tipsUnder", "tipsTekst", "tipsLengde", "tipsVarighet", "tipsGrad", "tipsStart",
                  "tipsKollektiv", "tipsPasserFor", "tipsUnderveis", "tipsSesong"];
@@ -127,7 +131,7 @@ export var TIPS_FELT = ["tipsTittel", "tipsUnder", "tipsTekst", "tipsLengde", "t
 export var SESONG_TYPER = {
   apner:   { hjelp: "Når hytta åpner for sesongen.",
              fakta: [["Åpent", "kalender"], ["Bestilling", "seng"]] },
-  booking: { hjelp: "Når bookingen åpner. Datoen står i datofeltet i Plakat og under tittelen i Merkelapp.",
+  booking: { hjelp: "Når bookingen åpner. Datoen står under tittelen i bildet.",
              fakta: [["Periode", "kalender"], ["Bestilling", "post"]] },
   ledig:   { hjelp: "Ledige senger i en periode.",
              fakta: [["Periode", "kalender"], ["Bestilling", "seng"]] },
@@ -154,18 +158,17 @@ export var IKON_STI = {
   sted:     '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
   bestikk:  '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
   info:     '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  pris:     '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+  folk:     '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  sekk:     '<path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 10h8"/><path d="M8 18h8"/><path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
+  buss:     '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
   rute:     '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>'
 };
 
-// Maksgrensene ble satt ned 16. oktober 2026, da teksten i listene ble større.
-// Flere turer går til Karusell. Grensene er målt med lange turmål og detaljer, se
-// «Tekst og plass» i docs/design.md. sjekkListe() sier fra hvis innholdet likevel ikke får plass.
-export var OPPSETT = {
-  topp:     { tekst: "Bildet øverst, og det vokser når det er få turer.", maks: { feed: 6, story: 7 } },
-  // Vises som «Stort bilde». «Stort bilde» med beige under fotoet og «Stående til høyre»
-  // ble fjernet 25. september 2026, lagrede valg av dem blir til bakgrunn i hent().
-  bakgrunn: { tekst: "Bildet fyller hele flaten, turene står i et hvitt kort nederst.", maks: { feed: 6, story: 8 } }
-};
+// Turkalender og program har ett oppsett fra 8. desember 2026: foto øverst og listen under
+// (malKalender()). Listen har ingen maksgrense. Den måles i beregnTurkalender(), og får den ikke
+// plass under fotoet, er det for mye til ett bilde. «Stort bilde», med listen i et hvitt kort
+// over fotoet, ble fjernet fordi kortet dekket motivet. Ikke legg det inn igjen uten avklaring.
 
 // Eksempelbilder som vises når ingen laster opp eget foto. Ett liggende og
 // ett stående trekkes tilfeldig ved hver åpning, aldri samme to ganger på rad.

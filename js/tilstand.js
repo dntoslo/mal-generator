@@ -136,19 +136,15 @@ export function standardSkjema() {
       nyTur("LØR", "27", "14:00", "Påskeskirenn for hele familien", "Ved hytta"),
       nyTur("LØR", "27", "19:00", "Påskebuffet", "Spisesalen")
     ],
-    oppsett: "topp",
     format: "feed",
-    tekst: "normal",
     tittel: "Ukens turer",
     // Tomt til turlaget skriver inn navnet. Før 16. oktober 2026 sto «Fyll inn turlag»
     // her, og den havnet i bildet og filnavnet når ingen byttet den ut.
     turlag: "",
     lenke: "dnt.no/oslo",
     periode: gjeldendePeriode(),
-    visLogo: false,
     visBand: false,
     visTurbo: false,
-    kortGlass: false,
     utsnitt: nyttUtsnitt(),
     turer: [
       nyTur("TIR", "15", "10:30", "Trilletur til Lilloseter", "Ammerud utfartsparkering"),

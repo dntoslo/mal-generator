@@ -10,6 +10,16 @@ export function esc(s) {
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+// Turposten finnes også som artifact på claude.ai (8. desember 2026). Der ligger siden i en
+// lukket ramme som stopper vanlig nedlasting, delingsark, confirm() og adresser med «?».
+// claude.ai legger window.claude inn i siden, og det er slik rammen kjennes igjen.
+// Forsiden til artifacten (artifact.html) er dessuten merket med data-artifact, så siden vet
+// hvor den er også i en visning der claude.ai ikke har lagt inn window.claude.
+export function iArtifact() {
+  return document.documentElement.hasAttribute("data-artifact")
+    || Boolean(window.claude && typeof window.claude.use === "function");
+}
+
 export function slug(s) {
   return String(s || "").toLowerCase()
     .replace(/æ/g, "ae").replace(/ø/g, "oe").replace(/å/g, "aa")
@@ -25,7 +35,7 @@ export function erKarusell() { return state.format === "karusell" && erKalender(
 
 export function maksTurer() { return erKarusell() ? MAKS_KARUSELL : MAKS_TURER; }
 
-// Postkort-malen er alltid på postkortnivået. Kalenderne har oppsett i stedet for nivå,
+// Postkort-malen er alltid på postkortnivået. Turkalender og program har ikke nivå,
 // men forsiden i karusellen er bygget som Merkelapp.
 export function aktivtNivaa() {
   if (state.mal === "postkort") return "postkort";
@@ -88,7 +98,7 @@ export function ikon(navn) {
     (IKON_STI[navn] || IKON_STI.kalender) + '</svg>';
 }
 
-// Turkalenderen og programmet bruker samme oppsett, men hver sin liste og tittel.
+// Turkalenderen og programmet bruker samme mal, men hver sin liste og tittel.
 export function listeNokkel() { return state.mal === "program" ? "programRader" : "turer"; }
 
 export function kalenderData() {
@@ -105,6 +115,18 @@ export function synligeTurer() {
   return state[listeNokkel()].filter(function (t) {
     return (t.tittel || "").trim() || (t.sted || "").trim() || (t.dato || "").trim();
   });
+}
+
+// Punkter med samme dag og dato etter hverandre samles i én blokk med ett datofelt.
+// Brukes av listen i turkalender og program og av listesidene i karusellen.
+export function grupperDager(rader) {
+  var blokker = [];
+  rader.forEach(function (t) {
+    var siste = blokker[blokker.length - 1];
+    if (siste && siste.dag === t.dag && siste.dato === t.dato) siste.poster.push(t);
+    else blokker.push({ dag: t.dag, dato: t.dato, poster: [t] });
+  });
+  return blokker;
 }
 
 export function detaljerFor(t) {

@@ -2,14 +2,17 @@
    tilstanden (renderSkjema()). */
 import { hytteBilder } from "./bilder.js";
 import { el, opplosningTekst, renderBunnlinjeStatus, settTekst, visAdvarsel } from "./forhandsvisning.js";
-import { $, $$, aktivtNivaa, avsenderMeta, avsenderNavn, erKalender, listeNokkel, maksTurer, valgtFarge, valgtHytte } from "./hjelpere.js";
-import { ARR_TYPER, MALVALG, NIVAA, PLASSERINGER, SESONG_TYPER, SIGNATURER } from "./konstanter.js";
+import { $, $$, aktivtNivaa, avsenderMeta, avsenderNavn, erKalender, iArtifact, listeNokkel, maksTurer, valgtFarge, valgtHytte } from "./hjelpere.js";
+import { innholdFor } from "./innhold.js";
+import { ARR_TYPER, FAKTA_MAKS, FARGER, MALVALG, NIVAA, PLASSERINGER, SESONG_TYPER, SIGNATURER } from "./konstanter.js";
 import { byggPosttekst, fotograferFor } from "./posttekst.js";
 import { state } from "./tilstand.js";
 import { aktivTur, hytteLenke, hytteTurer } from "./valg.js";
 
 function settVerdi(input, verdi) {
-  if (document.activeElement === input) return; // ikke overskriv det brukeren skriver i
+  // Ikke overskriv det brukeren skriver i. Glidere settes alltid: zoomglideren får fokus når
+  // utsnittet åpnes, og «Midtstill» må kunne flytte den.
+  if (document.activeElement === input && input.type !== "range") return;
   if (input.type === "checkbox") input.checked = Boolean(verdi);
   else if (input.value !== String(verdi)) input.value = verdi;
 }
@@ -79,19 +82,32 @@ function synlig(e) {
   return true;
 }
 
-// Mobiler med delingsark kan dele alle bildene i karusellen på én gang.
+// Mobiler med delingsark kan dele alle bildene i karusellen på én gang. I artifacten på
+// claude.ai er delingsarket stengt, og filene lagres gjennom claude.ai (eksport.js).
 export function mobilDeling() {
+  if (iArtifact()) return false;
   return Boolean(navigator.canShare && window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
 }
 
 function variantTekst(b) {
   if (b.karusell) return "Forside: " + valgtFarge().beskrivelse + " merkelapp, " + PLASSERINGER[state.plassering] + ".";
-  if (erKalender(b.mal)) return "Oppsett: " + (state.oppsett === "topp" ? "Bilde øverst." : "Stort bilde.");
   if (b.nivaa === "postkort") return "Signatur: " + SIGNATURER[state.signatur].navn + ". " + SIGNATURER[state.signatur].tekst;
   var f = valgtFarge().beskrivelse;
-  if (b.nivaa === "plakat") return "Variant: " + f + " merkelapp.";
+  // Plakat og listen i turkalender og program har merkelappen på fast plass.
+  if (b.nivaa === "plakat" || erKalender(b.mal)) return "Variant: " + f + " merkelapp.";
   return "Variant: " + f + " merkelapp, " + PLASSERINGER[state.plassering] + ".";
 }
+
+// Prikken i hver fargeknapp får fargen merkelappen får (FARGER), så de to aldri blir ulike.
+export function fargeprikker() {
+  $$('[data-gruppe="farge"] button').forEach(function (kn) {
+    var f = FARGER[kn.getAttribute("data-verdi")], prikk = $(".fargeprikk", kn);
+    if (f && prikk) prikk.style.background = f.bg;
+  });
+}
+
+// Bildet miniatyrene i «Hvor mye tekst?» viste sist, så adressen bare settes når den er ny.
+var miniFoto = "";
 
 // Statusteksten i bunnlinjen på mobil når det ikke er noen advarsel. Settes i renderSkjema().
 export var vanligStatus = "";
@@ -108,14 +124,23 @@ export function renderSkjema(b, byggTurlisteNy) {
     });
   });
 
-  $$(".panel [data-mal], .panel [data-avsender], .panel [data-nivaa], .panel [data-format], .panel [data-arr-type]").forEach(function (e) { e.hidden = !synlig(e); });
-  // Valg som ikke endrer bildet, vises ikke: signaturene har faste størrelser, og
-  // postkortet med lys kant (C) har verken bånd eller Turbo.
+  // Formatvalget står over bildet, utenfor skjemaet, og Karusell vises bare for turkalender og program.
+  $$(".panel [data-mal], .panel [data-avsender], .panel [data-nivaa], .panel [data-format], .panel [data-arr-type], .formatvalg [data-mal]").forEach(function (e) { e.hidden = !synlig(e); });
+  // Valg som ikke endrer bildet, vises ikke: postkortet med lys kant (C) har verken bånd eller Turbo.
   var postkort = aktivtNivaa() === "postkort";
-  if ($("#tekst-felt") && postkort) $("#tekst-felt").hidden = true;
   if ($("#detaljer-felt")) $("#detaljer-felt").hidden = postkort && state.signatur === "c";
   if ($("#mal-hjelp")) $("#mal-hjelp").textContent = MALVALG[state.mal].hjelp;
   if ($("#nivaa-hjelp") && enkelt) $("#nivaa-hjelp").textContent = NIVAA[aktivtNivaa()].tekst;
+  // Miniatyrene i nivåvalget viser bildet som er valgt, med samme utsnitt og merkelappfarge.
+  if (enkelt && b.bilde) {
+    var adresse = 'url("' + String(b.bilde).replace(/"/g, "%22") + '")';
+    $$("[data-mini-foto]").forEach(function (m) {
+      if (adresse !== miniFoto) m.style.backgroundImage = adresse;
+      m.style.backgroundPosition = b.u.x + "% " + b.u.y + "%";
+    });
+    miniFoto = adresse;
+    $('[data-gruppe="nivaa"]').style.setProperty("--mini-merke", valgtFarge().bg);
+  }
   if ($("#signatur-hjelp")) $("#signatur-hjelp").textContent = SIGNATURER[state.signatur].tekst;
   if ($("#arr-type-hjelp")) $("#arr-type-hjelp").textContent = ARR_TYPER[state.arrType].hjelp;
   if ($("#sesong-type-hjelp")) $("#sesong-type-hjelp").textContent = SESONG_TYPER[state.sesongType].hjelp + " Eksempelteksten byttes når du velger type, det du har skrevet selv blir stående.";
@@ -128,21 +153,13 @@ export function renderSkjema(b, byggTurlisteNy) {
   var h = valgtHytte();
   var lenkeBoks = $("#hytte-lenke");
   if (lenkeBoks) {
-    lenkeBoks.hidden = !h;
-    if (h) $("#hytte-lenke-tekst").textContent = hytteLenke(h);
+    var lenke = h ? hytteLenke(h) : "";
+    lenkeBoks.hidden = !lenke;
+    if (lenke) $("#hytte-lenke-tekst").textContent = lenke;
   }
   if ($("#post-navn")) $("#post-navn").placeholder = "Tomt gir " + (avsenderNavn() || "hyttas navn");
   if ($("#post-meta")) $("#post-meta").placeholder = avsenderMeta() ? "Tomt gir " + avsenderMeta() : "F.eks. Østmarka";
 
-  $("#format-hjelp").textContent = b.fmt.navn + ", " + b.fmt.tekst;
-  // Fra 16. oktober 2026 er det man leser for å bli med, minst 30 px i normal størrelse.
-  var normalTekst = "Normal tekst: steder og klokkeslett er minst 30 px, som er lett å lese på mobil.";
-  $("#tekst-hjelp").textContent = b.karusell
-    ? (b.stor ? "Stor tekst: lettere å lese, og listen fordeles på flere bilder." : normalTekst)
-    : enkelt
-    ? (b.stor ? "Stor tekst: litt større informasjon og brødtekst." : "Normal tekst: lett å lese på mobil.")
-    : (b.stor ? "Stor tekst: enda lettere å lese i feeden, men det blir plass til én tur mindre." : normalTekst);
-  if (!enkelt && !b.karusell) $("#oppsett-hjelp").textContent = b.opp.tekst + " Plass til " + b.maks + (state.mal === "program" ? " punkter" : " turer") + " i dette formatet.";
   if ($("#liste-etikett")) settTekst($("#liste-etikett"), (state.mal === "program" ? "Programmet" : "Turene") + " (" + state[listeNokkel()].length + ")");
   $("#legg-til").textContent = state.mal === "program" ? "+ Legg til punkt" : "+ Legg til tur";
   el.bildenavn.textContent = state.bildenavn;
@@ -156,7 +173,7 @@ export function renderSkjema(b, byggTurlisteNy) {
     $("#nytt-turforslag").hidden = turer.length < 2;
     $("#tur-hjelp").textContent = tur
       ? "Tur " + (turer.indexOf(tur) + 1) + " av " + turer.length + " ved " + valgtHytte().kortnavn +
-        ". Lenken til UT.no kommer med i posteteksten. Endre gjerne teksten."
+        ". Lenken til UT.no kommer med i teksten til innlegget. Endre gjerne teksten."
       : "";
   }
   el.nyttEksempel.textContent = hytteBilder() ? "Nytt bilde fra hytta" : "Nytt eksempelbilde";
@@ -167,8 +184,8 @@ export function renderSkjema(b, byggTurlisteNy) {
     var fotografer = fotograferFor(b);
     el.kreditering.textContent = fotografer.length
       ? (fotografer.length > 1 ? "Bildene er tatt av " : "Bildet er tatt av ") + fotografer.join(" og ") +
-        ". Husk å kreditere i posteteksten: Foto: " + fotografer.join(" og ") + "."
-      : "Husk å kreditere fotografen i posteteksten når du bruker et eksempelbilde.";
+        ". Husk å kreditere i teksten til innlegget: Foto: " + fotografer.join(" og ") + "."
+      : "Husk å kreditere fotografen i teksten til innlegget når du bruker et eksempelbilde.";
   }
 
   $$("[data-utsnitt]").forEach(function (r) { settVerdi(r, b.u[r.getAttribute("data-utsnitt")]); });
@@ -181,54 +198,75 @@ export function renderSkjema(b, byggTurlisteNy) {
     var k = f.getAttribute("data-felt");
     if (state[k] !== undefined) settVerdi(f, state[k]);
   });
-  if ($("#vis-logo")) settVerdi($("#vis-logo"), state.visLogo);
   if ($("#vis-merke")) settVerdi($("#vis-merke"), state.visMerke);
   if ($("#vis-band")) settVerdi($("#vis-band"), state.visBand);
   if ($("#lenke-felt")) $("#lenke-felt").hidden = !state.visBand;
   if ($("#vis-turbo")) settVerdi($("#vis-turbo"), state.visTurbo);
-  if ($("#kort-glass")) settVerdi($("#kort-glass"), state.kortGlass);
-  if ($("#kort-glass-felt")) $("#kort-glass-felt").hidden = enkelt || state.oppsett !== "bakgrunn";
+  // Stempelet og merkelappen står i Merkelapp og Plakat, og i turkalender og program, både i
+  // listen og på karusellens forside (8. desember 2026).
+  var nivaa = aktivtNivaa();
+  var utenStempel = enkelt && nivaa !== "merkelapp" && nivaa !== "plakat";
+  if ($("#farge-felt")) $("#farge-felt").hidden = utenStempel;
+  if ($("#vis-merke-felt")) $("#vis-merke-felt").hidden = utenStempel;
+
+  // Plakat viser opptil fire fakta med ikon. De som faller utenfor, nevnes ved navn, så ingen
+  // lurer på hvor de ble av.
+  if ($("#fakta-utenfor")) {
+    var utenfor = enkelt && nivaa === "plakat"
+      ? innholdFor(state.mal).faktaAlle.slice(FAKTA_MAKS.plakat).map(function (f) { return "«" + f.etikett + "»"; }) : [];
+    var siste = utenfor.pop();
+    settTekst($("#fakta-utenfor"), siste ? (utenfor.length ? utenfor.join(", ") + " og " : "") + siste +
+      " får ikke plass i bildet, men står i teksten til innlegget. Bildet viser de fire første feltene som er fylt ut." : "");
+    $("#fakta-utenfor").hidden = !siste;
+  }
 
   renderTurliste(byggTurlisteNy);
 
   // Statuslinjen nederst på mobil. Advarsler går foran (visAdvarsel).
   var klare = state.delingsFiler ? state.delingsFiler.length : 0;
-  vanligStatus = state.laster ? (b.karusell ? "Lager bildene …" : "Lager bildet …")
+  vanligStatus = state.laster ? (klare ? "Lagrer …" : b.karusell ? "Lager bildene …" : "Lager bildet …")
     : klare ? (klare > 1 ? "Bildene er klare" : "Bildet er klart")
     : b.karusell ? "Karusell, " + b.sider.length + " bilder" : b.fmt.navn + ", " + b.fmt.bredde + " × " + b.fmt.hoyde;
   if (b.karusell) {
-    visAdvarsel(b.forStor ? "En dag har flere punkter enn det er plass til på ett bilde. Kort ned teksten, fjern et punkt, eller velg Normal tekst." : "",
+    visAdvarsel(b.forStor ? "En dag har flere punkter enn det er plass til på ett bilde. Kort ned teksten eller fjern et punkt." : "",
       "En dag får ikke plass");
   } else if (!enkelt) {
-    var hvaListe = state.mal === "program" ? " punkter" : " turer";
-    visAdvarsel(b.forMange ? b.synlige.length + hvaListe + " får ikke plass i dette oppsettet (maks " + b.maks +
-      "). Velg «Bilde øverst», bytt til Karusell eller Historie, eller del listen i to bilder." : "",
-      b.synlige.length + hvaListe + " får ikke plass");
+    // Listen har ingen maksgrense. Den måles i beregnTurkalender(), og forMange sier at den ikke får plass.
+    var hvaStor = state.mal === "program" ? "Programmet" : "Turene";
+    visAdvarsel(b.forMange ? hvaStor + " får ikke plass i ett bilde. Bytt til Karusell, kort ned teksten, eller del listen i to bilder." : "",
+      hvaStor + " får ikke plass");
   } else {
     renderBunnlinjeStatus();
   }
 
   // Lagring. På mobil med delingsark lages bildet først, og neste trykk åpner delingsarket,
   // fordi telefonen krever et nytt trykk før delingsarket kan åpnes. På datamaskin lastes
-  // bildet ned med en gang.
+  // bildet ned med en gang. I artifacten på claude.ai spør Claude før hver fil lagres, og
+  // bilder som ikke ble lagret, ligger klare til neste trykk.
   el.lastNed.disabled = b.forMange || state.laster;
-  var deling = mobilDeling();
+  var deling = mobilDeling(), artifact = iArtifact();
+  var lagreOrd = artifact ? "Lagre" : "Lagre eller del";
   if (b.karusell) {
     var antall = b.sider.length;
-    el.lastNed.textContent = state.laster ? "Lager bildene …"
-      : klare > 1 ? "Lagre eller del de " + klare + " bildene"
-      : klare === 1 ? "Lagre eller del bildet"
+    el.lastNed.textContent = state.laster ? (klare ? "Lagrer bildene …" : "Lager bildene …")
+      : klare > 1 ? lagreOrd + " de " + klare + " bildene"
+      : klare === 1 ? lagreOrd + " bildet"
       : deling ? "Lag de " + antall + " bildene" : "Last ned alle " + antall + " bildene";
     el.nedlastingHjelp.textContent = klare ? ""
       : "Karusellen blir " + antall + " bilder i 1080 × 1350 px. Legg dem i samme innlegg, i denne rekkefølgen." +
-        (deling ? "" : " Nettleseren kan spørre om lov til å laste ned flere filer.");
+        (deling ? "" : artifact ? " Claude spør før hvert bilde lagres." : " Nettleseren kan spørre om lov til å laste ned flere filer.");
   } else {
-    el.lastNed.textContent = state.laster ? "Lager bildet …" : b.forMange ? "For mange punkter for dette oppsettet"
-      : deling || klare ? "Lagre eller del" : "Last ned bildet";
+    el.lastNed.textContent = state.laster ? (klare ? "Lagrer bildet …" : "Lager bildet …")
+      : b.forMange ? "For mye til ett bilde"
+      : klare ? lagreOrd : deling ? "Lagre eller del" : "Last ned bildet";
     el.nedlastingHjelp.textContent = klare ? "" : "Bildet lagres i " + b.fmt.tekst + " og er klart til å legges rett ut.";
   }
   el.klar.hidden = !klare;
-  if (klare) {
+  if (klare && artifact) {
+    el.klar.innerHTML = state.laster
+      ? "<strong>" + (klare > 1 ? "Bildene er klare." : "Bildet er klart.") + "</strong> Svar ja når Claude spør om du vil lagre."
+      : "<strong>" + (klare > 1 ? klare + " bilder er ikke lagret." : "Bildet er ikke lagret.") + "</strong> Trykk på knappen for å lagre.";
+  } else if (klare) {
     el.klar.innerHTML = klare > 1
       ? "<strong>Bildene er klare.</strong> Trykk på knappen en gang til, og velg «Lagre bilder», eller del dem rett til Instagram."
       : "<strong>Bildet er klart.</strong> Trykk på knappen en gang til, og velg «Lagre bilde» for å legge det i Bilder.";
@@ -236,9 +274,10 @@ export function renderSkjema(b, byggTurlisteNy) {
   if (el.lastNedEtt) el.lastNedEtt.hidden = !b.karusell || state.laster;
   if (el.bunnlinjeLagre) {
     el.bunnlinjeLagre.disabled = el.lastNed.disabled;
-    settTekst(el.bunnlinjeLagre, state.laster ? "Lager …" : deling || klare ? "Lagre eller del" : "Last ned");
+    settTekst(el.bunnlinjeLagre, state.laster ? (klare ? "Lagrer …" : "Lager …") : klare ? lagreOrd : deling ? "Lagre eller del" : "Last ned");
   }
-  if ($("#variant-hjelp")) $("#variant-hjelp").textContent = variantTekst(b);
+  // Leses opp for skjermlesere når varianten byttes (aria-live), derfor bare når teksten er ny.
+  if ($("#variant-hjelp")) settTekst($("#variant-hjelp"), variantTekst(b));
   if (el.posttekst) el.posttekst.value = byggPosttekst(b);
 
 }

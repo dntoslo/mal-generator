@@ -14,8 +14,6 @@ export function render(valg) {
   valg = valg || {};
   // Karusell finnes bare for turkalender og program. Andre maler faller tilbake til Innlegg.
   if (state.format === "karusell" && !erKalender(state.mal)) state.format = "feed";
-  // Hyttene bruker bare normal tekststørrelse (15. oktober 2026).
-  if (state.avsender === "hytte") state.tekst = "normal";
   // Turtips for en hytte starter med et turforslag fra UT.no som passer årstiden.
   // Uten hytte (turlag) kommer turlagenes eksempel tilbake.
   if (state.mal === "turtips") {

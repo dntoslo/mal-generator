@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turposten: innlegg til sosiale medier for turlag og hytter</title>
 <meta name="description" content="Lag ferdige bilder til Facebook og Instagram i DNTs profil, for turlag og betjente hytter i DNT Oslo og Omegn.">
-<meta name="theme-color" content="#F2E6D0">
+<meta name="theme-color" content="#F8F2E4">
 <!-- Forhåndsvisning når lenken deles, f.eks. hyttelenken ?hytte= i Messenger og e-post.
      Adressene må være absolutte. Fotoet er Leirvassbu, tatt av Daniel Jacobsen. -->
 <meta property="og:type" content="website">
@@ -25,8 +25,8 @@
 <link rel="preload" href="assets/fonts/ABCSocialExtended-Bold.otf" as="font" type="font/otf" crossorigin>
 <!-- Versjonsnummeret (?v=) byttes når en fil i css/ eller js/ endres, også i importkartet nederst.
      Da henter nettleseren de nye filene samlet, og blander ikke gamle og nye. -->
-<link rel="stylesheet" href="css/tokens.css?v=2026-10-19">
-<link rel="stylesheet" href="css/app.css?v=2026-10-19">
+<link rel="stylesheet" href="css/tokens.css?v=2026-12-08">
+<link rel="stylesheet" href="css/app.css?v=2026-12-08">
 </head>
 <body>
 
@@ -39,14 +39,14 @@
 
     <header class="panel__intro">
       <h1 class="panel__tittel">Turposten</h1>
-      <p class="panel__ingress">Lag innlegg til Facebook og Instagram i DNTs profil. Velg hvem som poster og hva du vil fortelle, fyll inn og lagre.</p>
+      <p class="panel__ingress">Lag innlegg til Facebook og Instagram i DNTs profil. Velg hvem som legger ut og hva du vil fortelle, fyll inn og lagre.</p>
     </header>
 
     <!-- Rekkefølgen er innhold først og utseende til slutt (fase 2, 16. oktober 2026).
          Tekstnivået står under «Hva vil du fortelle?», fordi det bestemmer hvilke felt som vises i Innhold. -->
 
     <div class="steg">
-      <h2 class="steg__tittel"><span class="steg__nr">1</span>Hvem poster?</h2>
+      <h2 class="steg__tittel"><span class="steg__nr">1</span>Hvem legger ut?</h2>
       <div class="knapperad" data-gruppe="avsender" role="group" aria-label="Avsender">
         <button type="button" class="pille" data-verdi="turlag">Turlag</button>
         <button type="button" class="pille" data-verdi="hytte">Betjent hytte</button>
@@ -86,13 +86,49 @@
 
       <div class="felt" data-mal="arrangement turtips sesong meny" hidden>
         <p class="undersporsmal" id="nivaa-sporsmal">Hvor mye tekst skal stå på bildet?</p>
+        <!-- Nivåene heter postkort, merkelapp og plakat i koden. I skjemaet har de navn som sier hva
+             du får, og en miniatyr tegnet oppå bildet som er valgt (renderSkjema()). -->
         <div class="knapperad knapperad--tre" data-gruppe="nivaa" role="group" aria-labelledby="nivaa-sporsmal">
-          <button type="button" class="kort-knapp" data-verdi="postkort">Postkort</button>
-          <button type="button" class="kort-knapp" data-verdi="merkelapp">Merkelapp</button>
-          <button type="button" class="kort-knapp" data-verdi="plakat">Plakat</button>
+          <button type="button" class="kort-knapp" data-verdi="postkort">
+            <span class="nivaa-mini" aria-hidden="true">
+              <span class="nivaa-mini__foto nivaa-mini__foto--skygge" data-mini-foto></span>
+              <svg viewBox="0 0 80 100">
+                <rect class="nm-lys" x="6.4" y="76" width="20.8" height="3" rx="1.5"/>
+                <rect class="nm-hvit" x="6.4" y="82.5" width="51.2" height="8.5" rx="1.5"/>
+              </svg>
+            </span>
+            <span>Bare bilde</span>
+          </button>
+          <button type="button" class="kort-knapp" data-verdi="merkelapp">
+            <span class="nivaa-mini" aria-hidden="true">
+              <span class="nivaa-mini__foto nivaa-mini__foto--skygge" data-mini-foto></span>
+              <svg viewBox="0 0 80 100">
+                <rect class="nm-hvit" x="6.4" y="6.5" width="28.8" height="9" rx="2.3"/>
+                <rect class="nm-merke" x="6.4" y="60.5" width="22.4" height="5.5" rx="2.75"/>
+                <rect class="nm-hvit" x="6.4" y="70" width="56" height="8.5" rx="1.5"/>
+                <circle class="nm-hvit" cx="9.6" cy="87.8" r="3.2"/><rect class="nm-lys" x="15.2" y="86.3" width="19.2" height="3" rx="1.5"/>
+                <circle class="nm-hvit" cx="43.2" cy="87.8" r="3.2"/><rect class="nm-lys" x="48.8" y="86.3" width="20.8" height="3" rx="1.5"/>
+              </svg>
+            </span>
+            <span>Bilde med tittel</span>
+          </button>
+          <button type="button" class="kort-knapp" data-verdi="plakat">
+            <span class="nivaa-mini" aria-hidden="true">
+              <span class="nivaa-mini__foto nivaa-mini__foto--topp" data-mini-foto></span>
+              <svg viewBox="0 0 80 100">
+                <rect class="nm-hvit" x="6.4" y="6.5" width="28.8" height="9" rx="2.3"/>
+                <rect class="nm-merke" x="6.4" y="61" width="22.4" height="5.5" rx="2.75"/>
+                <rect class="nm-sort" x="6.4" y="69.5" width="49.6" height="8.5" rx="1.5"/>
+                <circle class="nm-ring" cx="9.6" cy="84.7" r="3.2"/><rect class="nm-graa" x="15.2" y="83.2" width="19.2" height="3" rx="1.5"/>
+                <circle class="nm-ring" cx="43.2" cy="84.7" r="3.2"/><rect class="nm-graa" x="48.8" y="83.2" width="20.8" height="3" rx="1.5"/>
+                <rect class="nm-graa" x="6.4" y="92" width="64" height="3" rx="1.5"/>
+              </svg>
+            </span>
+            <span>Bilde og tekst</span>
+          </button>
         </div>
         <p class="hjelp" id="nivaa-hjelp"></p>
-        <p class="tips-gul"><strong>Tips:</strong> Husk at du kan formidle mye tekst i posteteksten.</p>
+        <p class="tips-gul"><strong>Tips:</strong> Bildet trenger ikke si alt. Resten kan stå i teksten til innlegget.</p>
       </div>
     </div>
 
@@ -168,7 +204,7 @@
             <input type="text" class="tekstfelt" data-felt="sesongMaaned" placeholder="F.eks. oktober">
           </label>
         </div>
-        <p class="hjelp">Datofeltet vises i Plakat. I Merkelapp og Postkort vises det bare når merkelappen er tom.</p>
+        <p class="hjelp">Med merkelapp står datoen under tittelen, så lenge undertittelen er tom. Uten merkelapp vises datofeltet.</p>
       </div>
 
       <div class="felt" data-mal="meny" hidden>
@@ -259,16 +295,12 @@
           <span class="etikett">Kort tekst <span class="etikett__tillegg">(maks to setninger)</span></span>
           <textarea class="tekstfelt" data-felt="arrTekst" rows="3" maxlength="180"></textarea>
         </label>
-        <label class="skjemafelt" data-nivaa="plakat" data-arr-type="arrangement kurs">
-          <span class="etikett">Passer for <span class="etikett__tillegg">(valgfri)</span></span>
-          <input type="text" class="tekstfelt" data-felt="arrPasserFor" placeholder="F.eks. alle som går 10 km">
-        </label>
         <label class="skjemafelt" data-nivaa="plakat" data-arr-type="kurs">
           <span class="etikett">Pris</span>
           <input type="text" class="tekstfelt" data-felt="arrPris" placeholder="F.eks. 500 kr, medlemmer 300 kr">
         </label>
         <label class="skjemafelt" data-nivaa="plakat" data-arr-type="kurs">
-          <span class="etikett">Påmeldingsfrist</span>
+          <span class="etikett">Påmeldingsfrist <span class="etikett__tillegg">(«Påmelding innen …» i bildet)</span></span>
           <input type="text" class="tekstfelt" data-felt="arrFrist" placeholder="F.eks. 24. september">
         </label>
         <label class="skjemafelt" data-nivaa="plakat" data-arr-type="dugnad">
@@ -278,6 +310,10 @@
         <label class="skjemafelt" data-nivaa="plakat" data-arr-type="dugnad">
           <span class="etikett">Servering</span>
           <input type="text" class="tekstfelt" data-felt="arrServering" placeholder="F.eks. vi serverer suppe og kaffe">
+        </label>
+        <label class="skjemafelt" data-nivaa="plakat" data-arr-type="arrangement kurs">
+          <span class="etikett">Passer for <span class="etikett__tillegg">(valgfri)</span></span>
+          <input type="text" class="tekstfelt" data-felt="arrPasserFor" placeholder="F.eks. alle som går 10 km">
         </label>
         <label class="skjemafelt" data-nivaa="plakat">
           <span class="etikett">Påmelding <span class="etikett__tillegg">(valgfri)</span></span>
@@ -348,12 +384,31 @@
         <p class="hjelp">Tomme felt vises ikke i bildet.</p>
       </div>
 
+      <!-- Plakat viser opptil fire fakta med ikon. Fylles renderSkjema() når noe faller utenfor. -->
+      <p class="hjelp" id="fakta-utenfor" hidden></p>
+
       <div class="felt" data-mal="turkalender program">
         <div class="felt__topp">
           <p class="undersporsmal" id="liste-etikett">Turene</p>
           <button type="button" class="liten-knapp" id="legg-til">+ Legg til tur</button>
         </div>
         <div class="turliste" id="turliste"></div>
+        <p class="hjelp" data-format="feed story">Det som skjer samme dag, samles under én dato i bildet. Får ikke listen plass i ett bilde, velg Karusell over bildet.</p>
+      </div>
+
+      <!-- Karusellens egne felt. De er innhold, og sto under Utseende til 8. desember 2026. -->
+      <div class="felt" data-mal="turkalender program" data-format="karusell" hidden>
+        <p class="undersporsmal">Karusell</p>
+        <p class="hjelp">Første bilde er forsiden med tittel og periode. Listen fordeles på så mange bilder som trengs, og en dag deles aldri. «Godt å vite» blir siste bilde hvis du fyller det inn.</p>
+        <label class="skjemafelt">
+          <span class="etikett">Undertittel på forsiden <span class="etikett__tillegg">(valgfri)</span></span>
+          <input type="text" class="tekstfelt" data-felt="karusellUnder" placeholder="F.eks. Velkommen til påske på fjellet">
+        </label>
+        <label class="skjemafelt">
+          <span class="etikett">Godt å vite <span class="etikett__tillegg">(valgfri, én linje per punkt, maks fem)</span></span>
+          <textarea class="tekstfelt" id="karusell-info" data-felt="karusellInfo" rows="4" placeholder="F.eks.&#10;Parkering ved Vesterdalsvatnet på FV 50&#10;Bagasjetransport koster 195 kr per kolli&#10;Bestill på hyttebestilling.dnt.no"></textarea>
+        </label>
+        <p class="hjelp">Ikonet velges ut fra ordene i linjen, f.eks. buss og parkering, bestilling, e-post, mat eller klokkeslett.</p>
       </div>
     </div>
 
@@ -365,78 +420,28 @@
         <input type="file" id="bilde-fil" accept="image/*">
       </label>
 
-      <div class="boks">
-        <div class="felt__topp">
-          <span class="boks__etikett">Juster utsnitt</span>
-          <span class="knapperad">
-            <button type="button" class="liten-knapp" id="nytt-eksempel">Nytt eksempelbilde</button>
-            <button type="button" class="liten-knapp" id="midtstill">Midtstill</button>
-          </span>
-        </div>
-        <label class="glider"><span>Vannrett</span><input type="range" min="0" max="100" step="1" data-utsnitt="x"></label>
-        <label class="glider"><span>Loddrett</span><input type="range" min="0" max="100" step="1" data-utsnitt="y"></label>
-        <label class="glider"><span>Zoom</span><input type="range" min="100" max="200" step="1" data-utsnitt="z"></label>
-        <!-- Statusområdet står alltid i siden, så skjermlesere leser opp varselet om oppløsning når det dukker opp. -->
-        <div class="utsnitt-status" role="status" aria-live="polite">
-          <p class="advarsel" id="opplosning" hidden></p>
-          <p class="hjelp">Dra til det du vil ha med er synlig. Bildet beholder alltid sine egne proporsjoner. Utsnittet huskes for hvert format, så innlegg og historie kan ha ulikt. Midtstill setter motivet i midten igjen.</p>
-        </div>
+      <!-- Utsnittet justeres ved bildet (8. desember 2026): knappen her åpner det samme som
+           «Juster utsnitt» under bildet, og på mobil åpner den bildet først. -->
+      <div class="knapperad knapperad--wrap">
+        <button type="button" class="liten-knapp liten-knapp--stor" id="nytt-eksempel">Nytt eksempelbilde</button>
+        <button type="button" class="liten-knapp liten-knapp--stor" id="juster-utsnitt-skjema">Juster utsnitt</button>
       </div>
+      <p class="hjelp">Utsnittet huskes for hvert format, så innlegg og historie kan ha ulikt.</p>
     </div>
 
     <div class="steg">
       <h2 class="steg__tittel"><span class="steg__nr">5</span>Utseende</h2>
 
-      <div class="felt">
-        <p class="undersporsmal" id="format-sporsmal">Format</p>
-        <div class="knapperad" data-gruppe="format" role="group" aria-labelledby="format-sporsmal">
-          <button type="button" class="pille" data-verdi="feed">Innlegg</button>
-          <button type="button" class="pille" data-verdi="story">Historie</button>
-          <button type="button" class="pille" data-verdi="karusell" data-mal="turkalender program">Karusell</button>
-        </div>
-        <p class="hjelp" id="format-hjelp"></p>
-      </div>
-
-      <div class="felt" data-mal="turkalender program" data-format="karusell" hidden>
-        <p class="undersporsmal">Karusell</p>
-        <p class="hjelp">Første bilde er forsiden med tittel og periode. Listen fordeles på så mange bilder som trengs, og en dag deles aldri. «Godt å vite» blir siste bilde hvis du fyller det inn.</p>
-        <p class="etikett" id="karusell-farge-etikett">Farge på merkelappen på forsiden</p>
-        <div class="knapperad knapperad--wrap" data-gruppe="farge" role="group" aria-labelledby="karusell-farge-etikett">
-          <button type="button" class="pille pille--liten" data-verdi="rod">Rød</button>
-          <button type="button" class="pille pille--liten" data-verdi="vinter">Vinter</button>
-          <button type="button" class="pille pille--liten" data-verdi="paske">Påske</button>
-          <button type="button" class="pille pille--liten" data-verdi="sommer">Sommer</button>
-          <button type="button" class="pille pille--liten" data-verdi="host">Høst</button>
-        </div>
-        <label class="skjemafelt">
-          <span class="etikett">Undertittel på forsiden <span class="etikett__tillegg">(valgfri)</span></span>
-          <input type="text" class="tekstfelt" data-felt="karusellUnder" placeholder="F.eks. Velkommen til påske på fjellet">
-        </label>
-        <label class="skjemafelt">
-          <span class="etikett">Godt å vite <span class="etikett__tillegg">(valgfri, én linje per punkt, maks fem)</span></span>
-          <textarea class="tekstfelt" id="karusell-info" data-felt="karusellInfo" rows="4" placeholder="F.eks.&#10;Parkering ved Vesterdalsvatnet på FV 50&#10;Bagasjetransport koster 195 kr per kolli&#10;Bestill på hyttebestilling.dnt.no"></textarea>
-        </label>
-        <p class="hjelp">Ikonet velges ut fra ordene i linjen, f.eks. buss og parkering, bestilling, e-post, mat eller klokkeslett.</p>
-      </div>
-
-      <div class="felt" data-mal="turkalender program" data-format="feed story">
-        <p class="undersporsmal" id="oppsett-sporsmal">Bildeoppsett</p>
-        <div class="knapperad knapperad--grid" data-gruppe="oppsett" role="group" aria-labelledby="oppsett-sporsmal">
-          <button type="button" class="kort-knapp" data-verdi="topp">Bilde øverst</button>
-          <button type="button" class="kort-knapp" data-verdi="bakgrunn">Stort bilde</button>
-        </div>
-        <p class="hjelp" id="oppsett-hjelp"></p>
-        <label class="avkryssing" id="kort-glass-felt" hidden><input type="checkbox" id="kort-glass"><span>Gjennomskinnelig kort, fotoet skinner svakt gjennom</span></label>
-      </div>
-
-      <div class="felt" data-mal="arrangement turtips sesong meny" data-nivaa="merkelapp plakat" hidden>
+      <!-- Vises der bildet har merkelapp: Merkelapp, Plakat, turkalender og program (renderSkjema()). -->
+      <div class="felt" id="farge-felt" hidden>
         <p class="undersporsmal" id="farge-sporsmal">Farge på merkelappen</p>
-        <div class="knapperad knapperad--wrap" data-gruppe="farge" role="group" aria-labelledby="farge-sporsmal">
-          <button type="button" class="pille pille--liten" data-verdi="rod">Rød</button>
-          <button type="button" class="pille pille--liten" data-verdi="vinter">Vinter</button>
-          <button type="button" class="pille pille--liten" data-verdi="paske">Påske</button>
-          <button type="button" class="pille pille--liten" data-verdi="sommer">Sommer</button>
-          <button type="button" class="pille pille--liten" data-verdi="host">Høst</button>
+        <!-- Prikken får fargen fra FARGER i js/konstanter.js (fargeprikker() i skjema.js). -->
+        <div class="fargevalg" data-gruppe="farge" role="group" aria-labelledby="farge-sporsmal">
+          <button type="button" class="pille" data-verdi="rod"><span class="fargeprikk" aria-hidden="true"></span>Rød</button>
+          <button type="button" class="pille" data-verdi="vinter"><span class="fargeprikk" aria-hidden="true"></span>Vinter</button>
+          <button type="button" class="pille" data-verdi="paske"><span class="fargeprikk" aria-hidden="true"></span>Påske</button>
+          <button type="button" class="pille" data-verdi="sommer"><span class="fargeprikk" aria-hidden="true"></span>Sommer</button>
+          <button type="button" class="pille" data-verdi="host"><span class="fargeprikk" aria-hidden="true"></span>Høst</button>
         </div>
       </div>
 
@@ -450,28 +455,18 @@
         <p class="hjelp" id="signatur-hjelp"></p>
       </div>
 
-      <div class="felt" id="tekst-felt" data-avsender="turlag">
-        <p class="undersporsmal" id="tekst-sporsmal">Tekststørrelse</p>
-        <div class="knapperad" data-gruppe="tekst" role="group" aria-labelledby="tekst-sporsmal">
-          <button type="button" class="pille" data-verdi="normal">Normal</button>
-          <button type="button" class="pille pille--stor" data-verdi="stor">Stor</button>
-        </div>
-        <p class="hjelp" id="tekst-hjelp"></p>
-      </div>
-
       <div class="felt" id="detaljer-felt">
         <p class="undersporsmal">Detaljer i bildet</p>
-        <label class="avkryssing" data-mal="arrangement turtips sesong meny turkalender program" data-nivaa="merkelapp"><input type="checkbox" id="vis-merke"><span>Vis stempel med logo og navn</span></label>
+        <label class="avkryssing" id="vis-merke-felt"><input type="checkbox" id="vis-merke"><span>Vis stempel med logo og navn</span></label>
         <label class="avkryssing"><input type="checkbox" id="vis-band"><span>Vis rødt bånd med nettadresse nederst</span></label>
         <label class="skjemafelt" id="lenke-felt" hidden>
           <span class="etikett">Nettadresse i båndet</span>
           <input type="text" class="tekstfelt" id="lenke" data-felt="lenke" placeholder="F.eks. dnt.no/oslo">
         </label>
-        <label class="avkryssing" data-mal="turkalender program" data-format="feed story"><input type="checkbox" id="vis-logo"><span>Vis DNT-logo i bildet</span></label>
         <label class="avkryssing"><input type="checkbox" id="vis-turbo"><span>Vis Turbo (Barnas Turlag)</span></label>
       </div>
 
-      <p class="panel__tips"><strong>Tips:</strong> Innlegg som ligner hverandre blir fort oversett. Trykk «Prøv en annen variant» ved bildet, og bland gjerne med egne bilder og korte filmer.</p>
+      <p class="panel__tips"><strong>Tips:</strong> Innlegg som ligner hverandre blir fort oversett. Trykk «Ny variant» under bildet, og bland gjerne med egne bilder og korte filmer.</p>
     </div>
 
     <div class="bunn">
@@ -481,30 +476,58 @@
   </section>
 
   <!-- På brede skjermer står forhåndsvisningen fast ved siden av skjemaet. Under 900 px
-       åpnes den over hele skjermen med «Se bildet» eller «Lagre eller del» i linjen nederst. -->
+       åpnes den over hele skjermen med «Se bildet» eller «Lagre eller del» i linjen nederst.
+       Formatet velges over bildet, og utsnitt og variant under det (8. desember 2026). -->
   <section class="forhandsvisning" id="forhandsvisning" aria-label="Forhåndsvisning">
     <div class="forhandsvisning__hode">
-      <h2 class="forhandsvisning__tittel"><span class="kun-bred">Forhåndsvisning</span><span class="kun-smal">Bildet ditt</span></h2>
+      <h2 class="forhandsvisning__tittel">Bildet ditt</h2>
       <button type="button" class="lukk" id="lukk-bildet">Tilbake til skjemaet</button>
     </div>
-    <div class="forhandsvisning__variant">
-      <p class="hjelp" id="variant-hjelp"></p>
-      <button type="button" class="liten-knapp liten-knapp--ikon" id="ny-variant"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>Prøv en annen variant</button>
+    <div class="formatvalg" data-gruppe="format" role="group" aria-label="Format">
+      <button type="button" class="pille" data-verdi="feed">Innlegg</button>
+      <button type="button" class="pille" data-verdi="story">Historie</button>
+      <button type="button" class="pille" data-verdi="karusell" data-mal="turkalender program">Karusell</button>
     </div>
     <div class="ramme" id="ramme">
       <div id="plakat-skala">
         <div id="plakat" data-oppsett="topp"></div>
       </div>
+      <span class="dra-hint" id="dra-hint" hidden>Dra i bildet for å flytte det</span>
     </div>
     <div class="karusell-nav" id="karusell-nav" hidden>
       <button type="button" class="liten-knapp" id="karusell-forrige" aria-label="Forrige bilde">‹ Forrige</button>
       <span class="karusell-nav__tekst" id="karusell-tekst" aria-live="polite"></span>
       <button type="button" class="liten-knapp" id="karusell-neste" aria-label="Neste bilde">Neste ›</button>
     </div>
-    <!-- Advarselen og knappen regnes med når bildet skaleres (skalerForhandsvisning), så de alltid
-         står innenfor vinduet. Statusområdet står alltid i siden, så skjermlesere leser opp advarselen. -->
+    <!-- Verktøyraden under bildet. «Juster utsnitt» bytter den med raden under (settUtsnittModus()). -->
+    <div class="verktoy" id="verktoy">
+      <button type="button" class="liten-knapp liten-knapp--ikon" id="juster-utsnitt" aria-expanded="false" aria-controls="utsnitt"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>Juster utsnitt</button>
+      <button type="button" class="liten-knapp liten-knapp--ikon" id="ny-variant"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>Ny variant</button>
+      <!-- Hvilken variant som vises, leses opp for skjermlesere. Bildet viser det for alle andre. -->
+      <p class="skjult" id="variant-hjelp" aria-live="polite"></p>
+    </div>
+    <!-- Utsnittet: bildet dras, og zoomen har glider. Gliderne for vannrett og loddrett vises ikke,
+         men kan nås med tastatur og skjermleser, og da får bildet fokusring. -->
+    <div class="utsnitt" id="utsnitt" hidden>
+      <span class="skjult utsnitt__flytt">
+        <label>Flytt bildet vannrett <input type="range" min="0" max="100" step="1" data-utsnitt="x"></label>
+        <label>Flytt bildet loddrett <input type="range" min="0" max="100" step="1" data-utsnitt="y"></label>
+      </span>
+      <label class="utsnitt__zoom">
+        <span class="skjult">Zoom</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
+        <input type="range" min="100" max="200" step="1" data-utsnitt="z">
+      </label>
+      <button type="button" class="liten-knapp" id="midtstill">Midtstill</button>
+      <button type="button" class="mork-knapp" id="utsnitt-ferdig">Ferdig</button>
+    </div>
+    <!-- Advarslene og knappen regnes med når bildet skaleres (skalerForhandsvisning), så de alltid
+         står innenfor vinduet. Statusområdet står alltid i siden, så skjermlesere leser opp advarslene. -->
     <div class="lagre" id="lagre">
-      <div role="status" aria-live="polite"><p class="advarsel" id="formange" hidden></p></div>
+      <div class="lagre__varsler" role="status" aria-live="polite">
+        <p class="advarsel" id="opplosning" hidden></p>
+        <p class="advarsel" id="formange" hidden></p>
+      </div>
       <p class="klar" id="klar" hidden></p>
       <button type="button" class="primar" id="last-ned">Last ned bildet</button>
       <button type="button" class="lenkeknapp" id="last-ned-ett" hidden>Last ned bare bildet som vises nå</button>
@@ -514,23 +537,30 @@
       <p class="advarsel" id="feil" role="alert" hidden></p>
       <details class="hjelpeboks">
         <summary>Får du ikke lastet ned?</summary>
-        <ol>
+        <!-- Listen med data-miljo="artifact" vises når Turposten kjører som artifact på claude.ai (start() i app.js). -->
+        <ol data-miljo="nett">
           <li><strong>Åpnet du lenken i Messenger, Facebook eller Instagram?</strong> Trykk på menyen (de tre prikkene) og velg å åpne siden i nettleseren. Nedlasting virker sjelden inne i appene.</li>
           <li><strong>På iPhone og iPad:</strong> trykk «Lagre eller del», og velg «Lagre bilde» i menyen som kommer opp. Da havner bildet i Bilder.</li>
           <li><strong>På datamaskin:</strong> bildet havner i mappen Nedlastinger. Skjer ingenting, prøv Chrome, Edge eller Safari.</li>
+        </ol>
+        <ol data-miljo="artifact" hidden>
+          <li><strong>Claude spør før bildet lagres.</strong> Svar ja, så lagres det. Svarte du nei, trykker du bare på knappen en gang til.</li>
+          <li><strong>På datamaskin:</strong> bildet havner i mappen Nedlastinger.</li>
+          <li><strong>I Claude-appen på iPhone og iPad:</strong> velg «Lagre bilde» i menyen som kommer opp. Da havner bildet i Bilder.</li>
+          <li><strong>Skjer ingenting?</strong> Åpne Turposten på claude.ai i Chrome, Edge eller Safari.</li>
         </ol>
       </details>
     </div>
 
     <div class="posttekst">
       <div class="felt__topp">
-        <p class="felt__etikett">Forslag til posttekst</p>
+        <p class="felt__etikett">Tekst til innlegget</p>
         <span class="knapperad">
           <button type="button" class="liten-knapp" id="annen-posttekst">Vis et annet forslag</button>
           <button type="button" class="liten-knapp" id="kopier-posttekst">Kopier</button>
         </span>
       </div>
-      <label class="skjult" for="posttekst">Forslag til posttekst</label>
+      <label class="skjult" for="posttekst">Tekst til innlegget</label>
       <textarea id="posttekst" readonly rows="9"></textarea>
       <p class="hjelp">Bildet gir stemningen, teksten gir budskapet. Rediger gjerne når du limer inn i Facebook eller Instagram.</p>
       <p class="hjelp" id="kreditering" hidden></p>
@@ -619,32 +649,32 @@
 
 <!-- html2canvas trengs først ved nedlasting, så den får ikke holde igjen resten av siden. -->
 <script src="js/vendor/html2canvas.min.js" defer></script>
-<script src="js/hytter.js?v=2026-10-19"></script>
+<script src="js/hytter.js?v=2026-12-08"></script>
 <!-- Modulene importerer hverandre med relative adresser. Importkartet gir alle samme versjon. -->
 <script type="importmap">
 {
   "imports": {
-    "./js/app.js": "./js/app.js?v=2026-10-19",
-    "./js/konstanter.js": "./js/konstanter.js?v=2026-10-19",
-    "./js/tilstand.js": "./js/tilstand.js?v=2026-10-19",
-    "./js/hjelpere.js": "./js/hjelpere.js?v=2026-10-19",
-    "./js/lagring.js": "./js/lagring.js?v=2026-10-19",
-    "./js/bilder.js": "./js/bilder.js?v=2026-10-19",
-    "./js/maaling.js": "./js/maaling.js?v=2026-10-19",
-    "./js/innhold.js": "./js/innhold.js?v=2026-10-19",
-    "./js/beregn.js": "./js/beregn.js?v=2026-10-19",
-    "./js/karusell.js": "./js/karusell.js?v=2026-10-19",
-    "./js/maler.js": "./js/maler.js?v=2026-10-19",
-    "./js/posttekst.js": "./js/posttekst.js?v=2026-10-19",
-    "./js/forhandsvisning.js": "./js/forhandsvisning.js?v=2026-10-19",
-    "./js/skjema.js": "./js/skjema.js?v=2026-10-19",
-    "./js/render.js": "./js/render.js?v=2026-10-19",
-    "./js/valg.js": "./js/valg.js?v=2026-10-19",
-    "./js/eksport.js": "./js/eksport.js?v=2026-10-19",
-    "./js/hendelser.js": "./js/hendelser.js?v=2026-10-19"
+    "./js/app.js": "./js/app.js?v=2026-12-08",
+    "./js/konstanter.js": "./js/konstanter.js?v=2026-12-08",
+    "./js/tilstand.js": "./js/tilstand.js?v=2026-12-08",
+    "./js/hjelpere.js": "./js/hjelpere.js?v=2026-12-08",
+    "./js/lagring.js": "./js/lagring.js?v=2026-12-08",
+    "./js/bilder.js": "./js/bilder.js?v=2026-12-08",
+    "./js/maaling.js": "./js/maaling.js?v=2026-12-08",
+    "./js/innhold.js": "./js/innhold.js?v=2026-12-08",
+    "./js/beregn.js": "./js/beregn.js?v=2026-12-08",
+    "./js/karusell.js": "./js/karusell.js?v=2026-12-08",
+    "./js/maler.js": "./js/maler.js?v=2026-12-08",
+    "./js/posttekst.js": "./js/posttekst.js?v=2026-12-08",
+    "./js/forhandsvisning.js": "./js/forhandsvisning.js?v=2026-12-08",
+    "./js/skjema.js": "./js/skjema.js?v=2026-12-08",
+    "./js/render.js": "./js/render.js?v=2026-12-08",
+    "./js/valg.js": "./js/valg.js?v=2026-12-08",
+    "./js/eksport.js": "./js/eksport.js?v=2026-12-08",
+    "./js/hendelser.js": "./js/hendelser.js?v=2026-12-08"
   }
 }
 </script>
-<script type="module" src="js/app.js?v=2026-10-19"></script>
+<script type="module" src="js/app.js?v=2026-12-08"></script>
 </body>
 </html>

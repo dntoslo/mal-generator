@@ -1,7 +1,7 @@
 /* Lagring i nettleseren: felttabellen (FELT), lagre(), hent() med flytting
-   av gamle verdier, og hyttelenken ?hytte=. */
+   av gamle verdier, og hyttelenken (?hytte= på nettsiden, #navn i artifacten). */
 import { byttEksempeltekst, finnHytte, tillattMal, valgtHytte } from "./hjelpere.js";
-import { ARR_FELT, ARR_TYPER, FARGER, FORMATER, LAGRINGSNOKKEL, MAKS_KARUSELL, MALVALG, MENY_FELT, NIVAA, OPPSETT, PLASSERINGER, POST_FELT, PROGRAM_FELT, SESONG_FELT, SESONG_TYPER, SIGNATURER, TEKST, TIPS_FELT, TUR_FELT } from "./konstanter.js";
+import { ARR_FELT, ARR_TYPER, FARGER, FORMATER, LAGRINGSNOKKEL, MAKS_KARUSELL, MALVALG, MENY_FELT, NIVAA, PLASSERINGER, POST_FELT, PROGRAM_FELT, SESONG_FELT, SESONG_TYPER, SIGNATURER, TIPS_FELT, TUR_FELT } from "./konstanter.js";
 import { nyTur, nyttUtsnitt, sesongPreset, state } from "./tilstand.js";
 
 // Alt som lagres i nettleseren, og hvordan en lagret verdi sjekkes i hent() før den tas i bruk.
@@ -21,10 +21,8 @@ leggTilFelt("valg", ["farge"], FARGER);
 leggTilFelt("valg", ["plassering"], PLASSERINGER);
 leggTilFelt("valg", ["arrType"], ARR_TYPER);
 leggTilFelt("valg", ["sesongType"], SESONG_TYPER);
-leggTilFelt("valg", ["oppsett"], OPPSETT);
 leggTilFelt("valg", ["format"], FORMATER);
-leggTilFelt("valg", ["tekst"], TEKST);
-leggTilFelt("avPaa", ["visMerke", "visLogo", "visBand", "visTurbo", "kortGlass"]);
+leggTilFelt("avPaa", ["visMerke", "visBand", "visTurbo"]);
 leggTilFelt("tekst", ["tittel", "turlag", "lenke", "periode"].concat(ARR_FELT, TIPS_FELT, SESONG_FELT, MENY_FELT, POST_FELT, PROGRAM_FELT, TUR_FELT));
 leggTilFelt("utsnitt", ["utsnitt"]);
 leggTilFelt("liste", ["turer", "programRader"]);
@@ -53,10 +51,13 @@ function gyldig(f, v) {
 function flyttGamle(d) {
   // Før 14. oktober 2026 hadde arrangement og turtips «Stort foto» og «Foto og tekstfelt».
   if (!NIVAA[d.nivaa] && (d.arrOppsett === "kort" || d.tipsOppsett === "kort")) d.nivaa = "plakat";
-  // «Stort bilde» med beige under fotoet og «Stående til høyre» ble fjernet 25. september 2026.
-  if (d.oppsett === "stort" || d.oppsett === "side") d.oppsett = "bakgrunn";
+  // Turkalender og program har ett oppsett fra 8. desember 2026. Lagret oppsett, «Vis DNT-logo i
+  // bildet» (visLogo) og «Gjennomskinnelig kort» (kortGlass) leses ikke lenger, fordi feltene
+  // ikke står i FELT. Et lagret «Stort bilde» blir dermed listen under fotoet.
   // Lagret «liggende» og «flate» finnes ikke lenger og faller tilbake til Innlegg og Merkelapp,
   // fordi de ikke står i FORMATER og NIVAA.
+  // «Stor tekst» ble fjernet 8. desember 2026. Lagret tekst: "stor" leses ikke lenger, fordi
+  // feltet ikke står i FELT.
   // Nynorsk ble tatt ut 15. oktober 2026. Lagret «Helsing frå» blir «Hilsen fra».
   if (d.postOverlinje === "Helsing frå") d.postOverlinje = "Hilsen fra";
   // Periode laget av verktøyet med midtprikk («UKE 38 · SEPTEMBER») får det nye skillet.
@@ -114,15 +115,20 @@ export function tomLagring() {
   try { localStorage.removeItem(LAGRINGSNOKKEL); } catch (e) { /* ignorer */ }
 }
 
-// Lenken ?hytte=leirvassbu velger hytta på forhånd. Hytta huskes etterpå.
+// Lenken ?hytte=leirvassbu velger hytta på forhånd. Hytta huskes etterpå. I artifacten på
+// claude.ai slipper bare et enkelt #navn gjennom til siden, så #leirvassbu gjør det samme.
+// Svarer true når lenken valgte en hytte.
 export function lesLenke() {
   var id = "";
-  try { id = (new URLSearchParams(window.location.search).get("hytte") || "").toLowerCase(); } catch (e) { return; }
-  var h = finnHytte(id);
-  if (!h) return;
+  try {
+    id = new URLSearchParams(window.location.search).get("hytte") || window.location.hash.replace(/^#/, "");
+  } catch (e) { return false; }
+  var h = finnHytte(id.toLowerCase());
+  if (!h) return false;
   var forrige = valgtHytte();
-  Object.assign(state, { avsender: "hytte", hytte: h.id, tekst: "normal" });
+  Object.assign(state, { avsender: "hytte", hytte: h.id });
   Object.assign(state, byttEksempeltekst(sesongPreset(state.sesongType, forrige), sesongPreset(state.sesongType, h)));
   // Den vanligste posten fra hyttene er sesong og booking, så lenken starter der.
   if (!tillattMal(state.mal, "hytte")) state.mal = "sesong";
+  return true;
 }

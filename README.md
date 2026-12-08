@@ -1,6 +1,6 @@
 # Turposten
 
-Et lite nettverktøy for turlag og betjente hytter i DNT Oslo og Omegn. Het Turplakaten fram til oktober 2026. Du velger hvem som poster og hva du vil fortelle, fyller inn, velger bilde og laster ned et ferdig bilde til Facebook og Instagram. Logo, farger, fonter og oppsett er låst til DNTs profil, så resultatet blir riktig uten designkunnskap, og uten KI-genererte bilder. Ved siden av bildet står et forslag til posttekst som kan kopieres.
+Et lite nettverktøy for turlag og betjente hytter i DNT Oslo og Omegn. Het Turplakaten fram til oktober 2026. Du velger hvem som legger ut og hva du vil fortelle, fyller inn, velger bilde og laster ned et ferdig bilde til Facebook og Instagram. Logo, farger, fonter og oppsett er låst til DNTs profil, så resultatet blir riktig uten designkunnskap, og uten KI-genererte bilder. Ved siden av bildet står et forslag til tekst til innlegget, som kan kopieres.
 
 Malene:
 
@@ -14,13 +14,13 @@ Malene:
 
 ## Slik brukes det
 
-1. Velg hvem som poster: turlag eller betjent hytte. Hyttene kan få sin egen lenke, f.eks. `https://dntoslo.github.io/mal-generator/?hytte=leirvassbu`, der hytta er valgt på forhånd.
-2. Velg hva du vil fortelle, og format: Innlegg (1080 × 1350) eller Historie (1080 × 1920). Turkalender og program kan også lages som Karusell: forside, listen fordelt på så mange bilder som trengs, og «Godt å vite» til slutt hvis du fyller det inn.
-3. Velg hvor mye tekst som skal stå på bildet: Postkort, Merkelapp (standard) eller Plakat. Postkort har tre signaturer å velge mellom. Turkalender og program har bildeoppsett i stedet.
-4. Last opp et eget foto, eller bruk eksempelbildet. Hyttene har tre egne bilder hver. Juster utsnittet med skyveknappene.
-5. Fyll inn innholdet. Tomme felt vises ikke i bildet. Får ikke innholdet plass, sier skjemaet fra.
-6. Trykk «Prøv en annen variant» for annen farge og plassering, så innleggene ikke blir like fra gang til gang.
-7. Trykk «Last ned bildet», og kopier forslaget til posttekst. En karusell lastes ned som flere bilder etter hverandre. På mobil kan bildene deles eller lagres i bildebiblioteket i ett trykk.
+1. Velg hvem som legger ut: turlag eller betjent hytte. Hyttene kan få sin egen lenke, f.eks. `https://dntoslo.github.io/mal-generator/?hytte=leirvassbu`, der hytta er valgt på forhånd.
+2. Velg hva du vil fortelle. Formatet velger du over bildet: Innlegg (1080 × 1350) eller Historie (1080 × 1920). Turkalender og program kan også lages som Karusell: forside, listen fordelt på så mange bilder som trengs, og «Godt å vite» til slutt hvis du fyller det inn.
+3. Velg hvor mye tekst som skal stå på bildet: «Bare bilde», «Bilde med tittel» (standard) eller «Bilde og tekst». I koden og dokumentasjonen heter nivåene Postkort, Merkelapp og Plakat. «Bare bilde» har tre signaturer å velge mellom. Turkalender og program har ett oppsett: foto øverst og listen under, med det som skjer samme dag samlet under én dato.
+4. Fyll inn innholdet. Tomme felt vises ikke i bildet. Får ikke innholdet plass, sier skjemaet fra.
+5. Last opp et eget foto, eller bruk eksempelbildet. Hyttene har tre egne bilder hver. Trykk «Juster utsnitt» og dra i bildet for å flytte det. Zoom med skyveknappen under bildet.
+6. Trykk «Ny variant» under bildet for annen farge og plassering, så innleggene ikke blir like fra gang til gang.
+7. Trykk «Last ned bildet», og kopier teksten til innlegget. En karusell lastes ned som flere bilder etter hverandre. På mobil kan bildene deles eller lagres i bildebiblioteket i ett trykk.
 
 Det du fyller inn huskes i nettleseren til neste gang. «Tøm skjemaet» nullstiller. Får du ikke lastet ned bildet, forklarer «Får du ikke lastet ned?» hva du kan gjøre.
 
@@ -31,7 +31,7 @@ index.html            skjema og forhåndsvisning
 css/tokens.css        DNTs designtokens og fonter
 css/app.css           stiler for skjema og plakat
 js/app.js             starter verktøyet (ES-modul)
-js/konstanter.js      maler, tekststørrelser, oppsett, formater, eksempelbilder
+js/konstanter.js      maler, tekststørrelser, formater, eksempelbilder
 js/tilstand.js        tilstanden og standardskjemaet med eksempeltekst
 js/lagring.js         lagring i nettleseren (felttabellen FELT)
 js/*.js               resten av logikken, én modul per oppgave (se CLAUDE.md)
@@ -82,7 +82,7 @@ Verdt å vite:
 
 ## Kontroll før publisering
 
-`kontroll.html` (åpne http://127.0.0.1:8765/kontroll.html) laster verktøyet i en skjult ramme og tegner alle maler, nivåer, signaturer, oppsett og formater med eksempelinnholdet, med låste bildevalg og fast dato. Hver plakat får et fingeravtrykk av html-en og den beregnede stilen, så også endringer i CSS blir fanget.
+`kontroll.html` (åpne http://127.0.0.1:8765/kontroll.html) laster verktøyet i en skjult ramme og tegner alle maler, nivåer, signaturer og formater med eksempelinnholdet, med låste bildevalg og fast dato. Hver plakat får et fingeravtrykk av html-en og den beregnede stilen, så også endringer i CSS blir fanget.
 
 1. Før du endrer koden: åpne siden, vent til den er ferdig, og trykk «Lagre som referanse».
 2. Etter endringen: åpne siden igjen. Plakater som har endret seg, får gul ramme, og plakater med plassadvarsel får rød.
@@ -92,7 +92,7 @@ Referansen lagres i nettleseren du bruker. Det du har fylt inn i selve verktøye
 
 ## Eksempelbilder
 
-Når brukeren ikke har lastet opp eget foto, vises et eksempelbilde fra `assets/img/eksempler/`. Bildet trekkes tilfeldig ved hver åpning, aldri det samme to ganger på rad, og kan byttes med knappen «Nytt eksempelbilde». Skjemaet minner om å kreditere fotografen i posteteksten.
+Når brukeren ikke har lastet opp eget foto, vises et eksempelbilde fra `assets/img/eksempler/`. Bildet trekkes tilfeldig ved hver åpning, aldri det samme to ganger på rad, og kan byttes med knappen «Nytt eksempelbilde». Skjemaet minner om å kreditere fotografen i teksten til innlegget.
 
 Legge til et bilde: skaler det til 1620 px bredde (liggende) eller 2160 px høyde (stående) som JPEG, legg det i mappen, og legg til én linje i `EKSEMPELBILDER` i `js/konstanter.js` med filnavn, fotograf, om det er stående og fokuspunktet (`fokus: [x, y]`, motivets plass i prosent). Bare ekte foto som DNT har rettighetene til.
 

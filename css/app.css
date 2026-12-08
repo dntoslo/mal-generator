@@ -6,7 +6,8 @@
    settes som CSS-variabler på #plakat fra js/app.js.
    ========================================================= */
 
-html, body { margin: 0; background: var(--beige); }
+/* Siden står på profilens beige (8. desember 2026, før --beige, som ikke står i profilen). */
+html, body { margin: 0; background: var(--beige-lys); }
 input, select, button, textarea { font: inherit; }
 /* Synlig fokus på alt som kan nås med tastatur: knapper, avkrysninger og glidere får ring,
    tekstfelt får rød, tykkere kant. Selektorene for tekstfelt er like spesifikke som
@@ -30,32 +31,30 @@ input, select, button, textarea { font: inherit; }
 .forhandsvisning { display: flex; flex-direction: column; gap: 13px; align-items: flex-start; min-width: 0; }
 /* Delene får ikke krympe, ellers klemmes bildet når forhåndsvisningen har fast høyde på mobil. */
 .forhandsvisning > * { width: var(--forh-bredde, 540px); max-width: 100%; box-sizing: border-box; flex-shrink: 0; }
-.kun-smal { display: none; }
 
 @media (min-width: 900px) {
   .app { display: grid; grid-template-columns: minmax(340px, 470px) minmax(0, 1fr); gap: 28px; align-items: start; }
   /* Forhåndsvisningen står fast mens skjemaet rulles. Den er aldri høyere enn vinduet og ruller
-     selv, så bildet og knappen alltid er synlige, også nederst i skjemaet. Posteteksten under
-     nås ved å rulle i kolonnen. Når kolonnen er rullet til bunns, ruller siden videre.
+     selv, så bildet og knappen alltid er synlige, også nederst i skjemaet. Teksten til innlegget
+     under nås ved å rulle i kolonnen. Når kolonnen er rullet til bunns, ruller siden videre.
      Polstringen på sidene gir plass til skyggen rundt bildet. */
   .forhandsvisning {
     position: sticky; top: 28px; max-height: calc(100vh - 28px); overflow-y: auto;
     box-sizing: border-box; padding: 0 20px 20px; margin: 0 -20px;
   }
-  .lukk, .bunnlinje { display: none !important; }
+  /* Overskriften og «Tilbake til skjemaet» trengs bare når bildet dekker skjermen på mobil. */
+  .forhandsvisning__hode, .bunnlinje { display: none !important; }
 }
 
 @media (max-width: 899px) {
   .app { padding: 16px 16px calc(100px + env(safe-area-inset-bottom)); }
   .panel { max-width: 640px; margin: 0 auto; }
-  .kun-bred { display: none; }
-  .kun-smal { display: inline; }
   /* Forhåndsvisningen er usynlig til «Se bildet» eller «Lagre eller del» åpner den over hele
      skjermen. Den er fortsatt lagt ut (visibility, ikke display: none), så sjekkPlass() kan måle
      plakaten og miniatyren kan kopieres mens skjemaet fylles ut. */
   .forhandsvisning {
     position: fixed; inset: 0; z-index: 30; overflow-y: auto; overscroll-behavior: contain;
-    background: var(--beige); padding: 12px 16px 0; align-items: center;
+    background: var(--beige-lys); padding: 12px 16px 0; align-items: center;
     visibility: hidden; transform: translateY(24px); opacity: 0;
     transition: transform 0.2s ease, opacity 0.2s ease, visibility 0s linear 0.2s;
   }
@@ -64,10 +63,10 @@ input, select, button, textarea { font: inherit; }
     visibility: visible; transform: none; opacity: 1;
     transition: transform 0.2s ease, opacity 0.2s ease;
   }
-  /* Lagreknappen står fast nederst i forhåndsvisningen, også når posteteksten rulles fram. */
+  /* Lagreknappen står fast nederst i forhåndsvisningen, også når teksten til innlegget rulles fram. */
   body.viser-bildet .lagre {
     position: sticky; bottom: 0; z-index: 1; padding: 12px 0 calc(14px + env(safe-area-inset-bottom));
-    background: var(--beige); box-shadow: 0 -10px 14px var(--beige);
+    background: var(--beige-lys); box-shadow: 0 -10px 14px var(--beige-lys);
   }
   body.viser-bildet .posttekst { margin-bottom: 24px; }
 }
@@ -118,19 +117,41 @@ input, select, button, textarea { font: inherit; }
 .knapperad--grid { display: grid; grid-template-columns: 1fr 1fr; }
 .knapperad--tre { display: grid; grid-template-columns: 1fr 1fr 1fr; }
 .knapperad--wrap { flex-wrap: wrap; gap: 7px; }
+/* Valgknappene har profilens beige med tynn kant, og er sorte når de er valgt (8. desember 2026). */
 .pille, .kort-knapp {
   border: none; font-family: var(--font-heading); font-weight: 700; font-size: 14px; cursor: pointer;
-  background: var(--beige); color: var(--sort);
+  background: var(--beige-lys); color: var(--sort); box-shadow: inset 0 0 0 1.5px rgba(15,15,15,0.16);
 }
+.pille:hover, .kort-knapp:hover { box-shadow: inset 0 0 0 1.5px rgba(15,15,15,0.45); }
 .pille { flex: 1; border-radius: 999px; padding: 12px 8px; }
-.pille--stor { font-size: 16px; }
 .pille--liten { flex: 0 1 auto; padding: 10px 14px; font-size: 13px; }
 .tips-gul { font-family: var(--font-body); font-size: 14px; line-height: 1.45; color: var(--sort); margin: 0; padding: 11px 13px; border-radius: 12px; background: var(--ny-gul); }
 .tips-gul strong { font-family: var(--font-heading); font-weight: 700; }
 .lenketekst { color: var(--sort); word-break: break-all; }
 [data-gruppe="mal"] [hidden] { display: none !important; }
 .kort-knapp { border-radius: 12px; padding: 12px 10px; text-align: left; }
-.pille.aktiv, .kort-knapp.aktiv { background: var(--sort); color: var(--hvit); }
+.pille.aktiv, .kort-knapp.aktiv { background: var(--sort); color: var(--hvit); box-shadow: none; }
+
+/* Tekstnivået (8. desember 2026): tre miniatyrer tegnet med enkle flater oppå bildet som er valgt.
+   Fotoet, utsnittet og merkelappens farge settes i renderSkjema(). */
+[data-gruppe="nivaa"] .kort-knapp { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 10px 6px 11px; text-align: center; font-size: 13px; line-height: 1.2; }
+.nivaa-mini { position: relative; display: block; width: 100%; max-width: 88px; aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; background: var(--beige-lys); box-shadow: 0 0 0 1px rgba(15,15,15,0.14); }
+.kort-knapp.aktiv .nivaa-mini { box-shadow: 0 0 0 2px var(--hvit); }
+.nivaa-mini__foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--foto-bakgrunn) center / cover no-repeat; }
+.nivaa-mini__foto--topp { height: 56%; }
+.nivaa-mini__foto--skygge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,30,22,0) 40%, rgba(20,30,22,0.78) 100%); }
+.nivaa-mini svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.nm-hvit { fill: var(--hvit); }
+.nm-lys { fill: rgba(255,255,255,0.9); }
+.nm-sort { fill: var(--sort); }
+.nm-graa { fill: rgba(15,15,15,0.42); }
+.nm-merke { fill: var(--mini-merke, var(--dnt-rod)); }
+.nm-ring { fill: var(--hvit); stroke: rgba(15,15,15,0.2); stroke-width: 0.9; }
+
+/* Merkelappens farge: fem like brede ruter med en prikk i fargen over navnet, alltid på én rad. */
+.fargevalg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.fargevalg .pille { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 11px 2px 9px; border-radius: 12px; font-size: 12px; line-height: 1.2; }
+.fargeprikk { flex: none; width: 20px; height: 20px; border-radius: 999px; box-shadow: 0 0 0 2px var(--hvit), 0 0 0 3px rgba(15,15,15,0.14); }
 
 .opplasting {
   display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center;
@@ -144,16 +165,13 @@ input, select, button, textarea { font: inherit; }
 
 .boks { display: flex; flex-direction: column; gap: 11px; padding: 14px; border-radius: 12px; background: var(--beige-lys); }
 .boks__etikett { font-family: var(--font-heading); font-weight: 700; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(0,0,0,0.6); }
-/* Varselet om oppløsning og hjelpeteksten deler statusområde, så et skjult varsel ikke gir ekstra luft */
-.utsnitt-status { display: flex; flex-direction: column; gap: 11px; }
 .liten-knapp {
   border: none; background: rgba(0,0,0,0.07); border-radius: 999px; padding: 6px 13px;
   font-family: var(--font-heading); font-weight: 700; font-size: 13px; color: var(--sort); cursor: pointer;
 }
 .liten-knapp:disabled { opacity: 0.4; cursor: default; }
-.glider { display: flex; align-items: center; gap: 12px; }
-.glider span { flex: none; width: 80px; font-family: var(--font-body); font-size: 14px; color: rgba(0,0,0,0.7); }
-.glider input { flex: 1; accent-color: var(--dnt-rod); }
+/* Knappene i steg 4 er store nok til å treffe med fingeren. */
+.liten-knapp--stor { min-height: 40px; padding: 0 16px; }
 
 .tekstfelt {
   width: 100%; box-sizing: border-box; border: 1.5px solid rgba(0,0,0,0.22); border-radius: 10px; padding: 12px 13px;
@@ -201,7 +219,7 @@ textarea.tekstfelt { line-height: 1.45; resize: vertical; }
   font-family: var(--font-heading); font-weight: 700; font-size: 17px; padding: 17px 22px; cursor: pointer;
 }
 .primar:hover { background: var(--rod-hover); }
-.primar:disabled { background: color-mix(in srgb, var(--sort) 30%, var(--beige)); cursor: not-allowed; }
+.primar:disabled { background: color-mix(in srgb, var(--sort) 30%, var(--beige-lys)); cursor: not-allowed; }
 
 .bunn { border-top: 1px solid rgba(0,0,0,0.10); padding-top: 18px; display: flex; flex-direction: column; gap: 10px; }
 .lenkeknapp { border: none; background: none; padding: 0; text-align: left; font-family: var(--font-heading); font-weight: 700; font-size: 14px; color: var(--mork-bla); cursor: pointer; }
@@ -212,20 +230,47 @@ textarea.tekstfelt { line-height: 1.45; resize: vertical; }
 
 /* ---------- Forhåndsvisning ---------- */
 .forhandsvisning__hode { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.forhandsvisning__tittel { margin: 0; font-family: var(--font-heading); font-weight: 700; font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(0,0,0,0.6); }
-.forhandsvisning__variant { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.forhandsvisning__variant .hjelp { flex: 1; min-width: 0; }
-.forhandsvisning__variant .liten-knapp { flex: none; }
+.forhandsvisning__tittel { margin: 0; font-family: var(--font-heading); font-weight: 700; font-size: 17px; line-height: 1.2; color: var(--sort); }
 .liten-knapp--ikon { display: inline-flex; align-items: center; gap: 7px; background: var(--hvit); box-shadow: var(--shadow-sm); padding: 8px 14px; }
-.ramme { width: 540px; max-width: 100%; overflow: hidden; border-radius: 14px; box-shadow: 0 8px 26px rgba(0,0,0,0.12); background: var(--hvit); }
+
+/* Formatet velges i faner over bildet (8. desember 2026, før sist i skjemaet). Tegnet i hver
+   fane viser proporsjonene: innlegg 4:5, historie 9:16, og karusellen som flere bilder. */
+.formatvalg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--hvit); box-shadow: var(--shadow-sm); }
+.formatvalg .pille { display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 10px 6px; background: none; box-shadow: none; }
+.formatvalg .pille:hover { background: rgba(15,15,15,0.06); }
+.formatvalg .pille.aktiv { background: var(--sort); color: var(--hvit); }
+.formatvalg .pille::before { content: ""; flex: none; box-sizing: border-box; width: 12px; height: 15px; border: 2px solid currentColor; border-radius: 3px; }
+.formatvalg .pille[data-verdi="story"]::before { width: 10px; height: 17px; }
+.formatvalg .pille[data-verdi="karusell"]::before { margin-right: 4px; box-shadow: 4px 0 0 -2px currentColor, 8px 0 0 -4px currentColor; }
+
+.ramme { position: relative; width: 540px; max-width: 100%; overflow: hidden; border-radius: 14px; box-shadow: 0 8px 26px rgba(0,0,0,0.12); background: var(--hvit); }
+
+/* Verktøyraden under bildet, og raden som erstatter den mens utsnittet justeres. De er like
+   høye, så bildet ikke hopper når den ene byttes med den andre. */
+.verktoy { display: flex; gap: 9px; }
+.verktoy .liten-knapp { flex: 1 1 0; min-height: 42px; justify-content: center; }
+.utsnitt { position: relative; display: flex; align-items: center; gap: 9px; min-height: 42px; }
+/* Gliderne for x og y er bare for tastatur og skjermleser. De ligger fast øverst i raden,
+   så fokus på dem ikke ruller siden eller forhåndsvisningen. */
+.utsnitt__flytt { left: 0; top: 0; }
+.utsnitt__flytt input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: 0; }
+.utsnitt__zoom { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 9px; min-height: 42px; box-sizing: border-box; padding: 0 14px; border-radius: 999px; background: var(--hvit); box-shadow: var(--shadow-sm); }
+.utsnitt__zoom input { flex: 1; min-width: 0; margin: 0; accent-color: var(--dnt-rod); }
+.utsnitt__zoom svg { flex: none; }
+.utsnitt .liten-knapp { flex: none; min-height: 42px; padding: 0 14px; background: var(--hvit); box-shadow: var(--shadow-sm); }
+.utsnitt .mork-knapp { flex: none; align-self: auto; min-height: 42px; padding: 0 18px; }
+/* Mens utsnittet justeres, kan bildet dras (kobleDra() i hendelser.js). touch-action hindrer at
+   siden ruller under fingeren. Gliderne for vannrett og loddrett er skjult, så bildet får
+   fokusringen når en av dem har fokus fra tastaturet. */
+body.juster-utsnitt .ramme { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: 0 0 0 3px var(--sort), 0 8px 26px rgba(0,0,0,0.12); }
+body.juster-utsnitt .ramme.drar { cursor: grabbing; }
+body:has(.utsnitt__flytt input:focus-visible) .ramme { outline: 2px solid var(--dnt-rod); outline-offset: 5px; }
+.dra-hint { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); padding: 9px 14px 8px; border-radius: 999px; background: rgba(15,15,15,0.78); color: var(--hvit); font-family: var(--font-heading); font-weight: 700; font-size: 13px; line-height: 1; white-space: nowrap; pointer-events: none; }
 #plakat-skala { transform-origin: top left; }
 /* «Tilbake til skjemaet» øverst i forhåndsvisningen på mobil */
 .lukk {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: none; border-radius: 999px;
   background: var(--hvit); box-shadow: var(--shadow-sm); font-family: var(--font-heading); font-weight: 700; font-size: 14px; color: var(--sort); cursor: pointer;
-}
-@media (max-width: 899px) {
-  .forhandsvisning__tittel { font-size: 17px; letter-spacing: 0; text-transform: none; color: var(--sort); }
 }
 @media (prefers-reduced-motion: reduce) {
   .forhandsvisning, body.viser-bildet .forhandsvisning { transition: none; }
@@ -240,6 +285,7 @@ textarea.tekstfelt { line-height: 1.45; resize: vertical; }
 .lagre { display: flex; flex-direction: column; }
 /* Marg i stedet for gap, så det tomme statusområdet ikke gir luft over knappen. */
 .lagre > :not(:first-child) { margin-top: 8px; }
+.lagre__varsler { display: flex; flex-direction: column; gap: 8px; }
 .lagre .primar { width: 100%; }
 .lagre .lenkeknapp { text-align: center; }
 .lagre__info { display: flex; flex-direction: column; gap: 10px; }
@@ -250,7 +296,7 @@ textarea.tekstfelt { line-height: 1.45; resize: vertical; }
 .hjelpeboks ol { margin: 12px 0 2px; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-body); font-size: 14px; line-height: 1.5; color: rgba(0,0,0,0.78); }
 .hjelpeboks strong { font-family: var(--font-heading); font-weight: 700; color: var(--sort); }
 
-/* Forslag til posttekst under forhåndsvisningen */
+/* Forslaget til tekst til innlegget, under forhåndsvisningen */
 .posttekst { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 16px; background: var(--hvit); box-shadow: var(--shadow-md); }
 .posttekst textarea {
   width: 100%; box-sizing: border-box; border: 1.5px solid rgba(0,0,0,0.14); border-radius: 10px; padding: 12px;
@@ -264,7 +310,7 @@ textarea.tekstfelt { line-height: 1.45; resize: vertical; }
 }
 body.viser-bildet .bunnlinje { display: none; }
 .bunnlinje__se { flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; min-height: 52px; border: none; background: none; padding: 0; text-align: left; cursor: pointer; color: var(--sort); }
-.bunnlinje__mini { flex: none; height: 56px; border-radius: 5px; overflow: hidden; background: var(--beige); box-shadow: 0 1px 4px rgba(0,0,0,0.25); position: relative; }
+.bunnlinje__mini { flex: none; height: 56px; border-radius: 5px; overflow: hidden; background: var(--beige-lys); box-shadow: 0 1px 4px rgba(0,0,0,0.25); position: relative; }
 .bunnlinje__mini > div { position: absolute; left: 0; top: 0; transform-origin: top left; }
 .bunnlinje__tekst { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bunnlinje__tekst strong { font-family: var(--font-heading); font-weight: 700; font-size: 15px; }
@@ -275,9 +321,8 @@ body.viser-bildet .bunnlinje { display: none; }
 /* =========================================================
    Plakaten. Kun px. Variabler fra JS:
    --bredde --hoyde --hero-h
-   --chip --chip-smal --dag-size --dato-size --dato-size-smal
-   --title-size --title-size-smal --meta-size --detalj-size --tid-size
-   --kort-gap --kort-pad --bg-str --bg-pos
+   --chip --dag-size --dato-size --title-size --meta-size --detalj-size --tid-size
+   --rad-luft --bg-str --bg-pos
    ========================================================= */
 #plakat, .plakat-mini {
   width: var(--bredde); height: var(--hoyde); position: relative; overflow: hidden; background: var(--beige-lys);
@@ -285,45 +330,37 @@ body.viser-bildet .bunnlinje { display: none; }
 }
 #plakat *, .plakat-mini * { box-sizing: border-box; }
 .p-flate { width: var(--bredde); height: var(--hoyde); position: relative; overflow: hidden; background: var(--beige-lys); display: flex; flex-direction: column; }
-.p-flate--bakgrunn { background: var(--foto-bakgrunn); }
 
-/* Foto og scrim */
+/* Foto. Turkalender og program bruker Merkelappens skygge (.m-scrim--nede) fra 8. desember 2026. */
 .p-foto { width: 100%; height: 100%; background-size: var(--bg-str); background-position: var(--bg-pos); background-repeat: no-repeat; }
 .p-foto--fyll { position: absolute; inset: 0; }
-.p-scrim { position: absolute; inset: 0; }
-/* Skyggene bak tekst på foto følger en myk kurve (cosinus inn og ut) med samme mørke ytterst
-   som før (16. oktober 2026). Midten av fotoet blir lysere, og mørket samles der teksten står. */
-.p-scrim--topp     { background: linear-gradient(180deg, rgba(20,30,22,0.460) 0%, rgba(20,30,22,0.448) 6.2%, rgba(20,30,22,0.413) 12.5%, rgba(20,30,22,0.361) 18.8%, rgba(20,30,22,0.300) 25%, rgba(20,30,22,0.239) 31.2%, rgba(20,30,22,0.187) 37.5%, rgba(20,30,22,0.152) 43.8%, rgba(20,30,22,0.140) 50%, rgba(20,30,22,0.157) 56.2%, rgba(20,30,22,0.204) 62.5%, rgba(20,30,22,0.276) 68.8%, rgba(20,30,22,0.360) 75%, rgba(20,30,22,0.444) 81.2%, rgba(20,30,22,0.516) 87.5%, rgba(20,30,22,0.563) 93.8%, rgba(20,30,22,0.580) 100%); }
-.p-scrim--bakgrunn { background: linear-gradient(180deg, rgba(20,30,22,0.52) 0%, rgba(20,30,22,0.14) 34%, rgba(20,30,22,0.30) 100%); }
 
-/* Hero (Bilde øverst) og tittel over foto (Stort bilde) */
+/* Fotoet i turkalender og program: stempelet øverst (.m-stempel), og merkelapp og tittel nederst
+   (.p-hero__bunn). «Stort bilde» med overlinje, rund logo og hvitt kort ble fjernet 8. desember 2026. */
 .p-hero { flex: none; position: relative; overflow: hidden; background: var(--foto-bakgrunn); height: var(--hero-h); }
-.p-hero__tekst { position: absolute; left: 56px; top: 46px; right: 170px; display: flex; flex-direction: column; gap: 8px; }
-.p-hero__tekst--lav { top: 52px; }
-.p-overlinje { font-family: var(--font-heading); font-weight: 500; font-size: var(--overlinje-size, 24px); letter-spacing: 0.18em; color: var(--hvit); }
-.p-overlinje--topp { font-size: 25px; }
-/* Luft mellom navn og periode i stedet for midtprikk (15. oktober 2026). */
-.p-overlinje__skille { display: inline-block; width: 0.9em; }
 .p-tittel { font-family: var(--font-display); font-weight: 700; font-size: var(--tittel-size, 92px); line-height: 0.98; letter-spacing: -0.02em; color: var(--hvit); white-space: nowrap; }
 .p-tittel--bryt { white-space: normal; }
-.p-periode { position: absolute; left: 56px; bottom: 34px; font-family: var(--font-heading); font-weight: 500; font-size: 27px; letter-spacing: 0.16em; color: var(--hvit); }
-.p-logo { position: absolute; right: 46px; top: 40px; width: 88px; height: 88px; border-radius: 999px; background: var(--hvit); display: flex; align-items: center; justify-content: center; }
-/* dnt-logo.png er kvadratisk og vises alltid med lik bredde og høyde, aldri strukket. */
-.p-logo img { width: 60px; height: 60px; display: block; }
-.p-logo--lav { top: 46px; }
+.p-hero__bunn { position: absolute; left: 56px; right: 56px; bottom: 44px; display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+.p-hero__bunn .p-tittel--bryt { text-wrap: balance; }
+/* Uten liste fyller fotoet hele historien, og teksten står over Instagrams knapper. */
+.p-hero__bunn--historie { bottom: 340px; }
 
-/* Turrader */
-.p-rader { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
-.p-rad { display: flex; align-items: center; gap: 26px; }
-/* Radene har naturlig høyde med fast luft (--rad-luft), og deler eventuell ekstra plass likt.
-   I «Bilde øverst» tar fotoet det radene ikke trenger, se beregnTurkalender(). */
-.p-rader .p-rad { flex: 1 1 auto; padding: var(--rad-luft, 0px) 56px; }
-.p-rader .p-rad:nth-child(odd)  { background: var(--hvit); }
-.p-rader .p-rad:nth-child(even) { background: var(--beige); }
+/* Listen i turkalender og program (8. desember 2026): én blokk per dag med ett datofelt, og klokkeslettet
+   først i hvert punkt, som i karusellen. Listen står på profilens beige med hvite datofelt og
+   en tynn linje mellom dagene. Den har naturlig høyde, og fotoet tar resten, se beregnTurkalender().
+   Linjen går av polstringen, så en dag er like høy med og uten linje. */
+.p-dager { flex: none; display: flex; flex-direction: column; padding: 6px 56px 10px; background: var(--beige-lys); }
+/* I historie slutter siste punkt 340 px over bunnen, over Instagrams knapper. */
+.p-dager--historie { padding-bottom: calc(340px - var(--rad-luft, 30px)); }
+.p-dag { display: flex; align-items: flex-start; gap: 28px; padding: var(--rad-luft, 30px) 0; }
+.p-dag + .p-dag { border-top: 2px solid rgba(15,15,15,0.10); padding-top: calc(var(--rad-luft, 30px) - 2px); }
+.p-poster { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(var(--rad-luft, 30px) * 0.5 + 8px); padding-top: 4px; }
+.p-post { display: flex; align-items: baseline; gap: 20px; }
+/* Klokkeslettet har fast minstebredde, så turmålene står under hverandre. Sort fra 16. oktober 2026,
+   så rødt bare er signal for dagen i datofeltet. */
+.p-post__tid { flex: none; min-width: calc(var(--tid-size) * 3.45); font-family: var(--font-heading); font-weight: 700; font-size: var(--tid-size); line-height: 1.1; color: var(--sort); }
 
-.p-chip { flex: none; width: var(--chip); height: var(--chip); border-radius: 16px; overflow: hidden; background: var(--beige-lys); display: flex; flex-direction: column; }
-.p-rader .p-rad:nth-child(odd)  .p-chip { background: var(--beige-mork); }
-.p-rader .p-rad:nth-child(even) .p-chip { background: var(--hvit); }
+.p-chip { flex: none; width: var(--chip); height: var(--chip); border-radius: 16px; overflow: hidden; background: var(--hvit); display: flex; flex-direction: column; }
 /* Datofeltet: dagsnavn i båndet og tall i ABC Social Extended Bold. Linjehøyde 0,8 og litt
    luft nederst gjør at tallet står optisk midt under båndet. */
 .p-chip__dag { background: var(--dnt-rod); padding: 7px 0 6px; text-align: center; font-family: var(--font-heading); font-weight: 700; font-size: var(--dag-size); letter-spacing: 0.08em; line-height: 1; color: var(--hvit); }
@@ -337,33 +374,13 @@ body.viser-bildet .bunnlinje { display: none; }
 .p-grad { display: flex; align-items: center; gap: 7px; font-family: var(--font-heading); font-weight: 700; font-size: var(--detalj-size); line-height: 1; }
 .p-grad__prikk { width: 13px; height: 13px; border-radius: 999px; background: currentColor; }
 .p-pamelding { font-family: var(--font-heading); font-weight: 700; font-size: var(--detalj-size); line-height: 1; color: var(--dnt-rod); }
-/* Klokkeslettet er sort fra 16. oktober 2026, så rødt bare er signal for dagen i datofeltet. */
-.p-tid { flex: none; font-family: var(--font-heading); font-weight: 700; font-size: var(--tid-size); color: var(--sort); }
 
 /* Rødt bånd nederst. 20 + 48 + 20 = 88 px, samme som band i beregn*() og --band-h.
-   Logoen står i hvit sirkel med samme forhold som logoen oppe (88:60). */
+   Logoen står i hvit sirkel, så den røde T-en ikke forsvinner mot det røde båndet. */
 .p-bunn { flex: none; background: var(--dnt-rod); padding: 20px 56px; display: flex; align-items: center; gap: 18px; }
 .p-bunn__logo { flex: none; width: 48px; height: 48px; border-radius: 999px; background: var(--hvit); display: flex; align-items: center; justify-content: center; }
 .p-bunn__logo img { width: 33px; height: 33px; display: block; }
 .p-bunn__lenke { font-family: var(--font-heading); font-weight: 500; font-size: 30px; letter-spacing: 0.01em; line-height: 1; color: var(--hvit); }
-.p-bunn--tett { padding: 16px 40px; gap: 16px; }
-.p-bunn--tett .p-bunn__logo { width: 42px; height: 42px; }
-.p-bunn--tett .p-bunn__logo img { width: 29px; height: 29px; }
-.p-bunn--tett .p-bunn__lenke { font-size: 27px; }
-
-/* Hvitt kort (Stort bilde) */
-.p-kort { position: absolute; left: 40px; right: 40px; bottom: 40px; background: var(--hvit); border-radius: 26px; display: flex; flex-direction: column; overflow: hidden; }
-.p-kort--glass { background: rgba(255,255,255,0.88); }
-.p-kort__liste { display: flex; flex-direction: column; gap: var(--kort-gap); padding: var(--kort-pad) 40px; }
-.p-kort__liste--bakgrunn { padding: 32px 40px 28px; }
-.p-kort .p-rad { gap: 22px; }
-.p-kort .p-chip { border-radius: 14px; background: var(--beige-lys); }
-
-/* Stort bilde bruker mindre datofelt og tittel, så flere turer får plass i kortet */
-[data-oppsett="bakgrunn"] .p-chip { width: var(--chip-smal); height: var(--chip-smal); }
-[data-oppsett="bakgrunn"] .p-chip__dato { font-size: var(--dato-size-smal); }
-[data-oppsett="bakgrunn"] .p-info__tittel { font-size: var(--title-size-smal); }
-[data-oppsett="bakgrunn"] .p-chip__dag { padding: 6px 0 5px; }
 
 /* Skjult klone brukt ved eksport. Klonen mister id-en #plakat, så box-sizing settes
    her også, ellers blir flater med både bredde og polstring bredere i eksporten. */
@@ -383,17 +400,14 @@ textarea.tekstfelt { resize: vertical; line-height: 1.4; }
    Plakat-nivået i enkeltmalene: foto øverst, all informasjon på lys
    beige under. Kun px. Variabler fra JS:
    --a-pad --a-chip --a-dag-size --a-dato-size --a-maaned-size
-   --a-merke-size --a-tittel-size --a-under-size --a-etikett-size
+   --a-merke-size --a-tittel-size --a-under-size
    --a-verdi-size --a-tekst-size --a-foto-h
    ========================================================= */
 .a-flate { width: var(--bredde); height: var(--hoyde); position: relative; overflow: hidden; background: var(--beige-lys); display: flex; flex-direction: column; color: var(--sort); }
 
 .a-foto { position: relative; overflow: hidden; background: var(--foto-bakgrunn); flex: none; }
 .a-foto--topp { height: var(--a-foto-h); }
-.a-scrim { position: absolute; inset: 0; }
-.a-scrim--topp { background: linear-gradient(180deg, rgba(20,30,22,0.38) 0%, rgba(20,30,22,0.02) 45%, rgba(20,30,22,0.10) 100%); }
 
-.a-overlinje { position: absolute; left: var(--a-pad); top: 56px; font-family: var(--font-heading); font-weight: 500; font-size: 26px; letter-spacing: 0.18em; color: var(--hvit); }
 
 /* Innholdet står rett under fotoet, og fotoet tar resten av høyden (beregnEnkelt()). */
 .a-innhold { display: flex; flex-direction: column; gap: 24px; padding: var(--a-innhold-topp, 56px) var(--a-pad) var(--a-innhold-bunn, 72px); min-height: 0; }
@@ -420,12 +434,16 @@ textarea.tekstfelt { resize: vertical; line-height: 1.4; }
 .a-tittel--bryt { white-space: normal; }
 .a-under { font-family: var(--font-heading); font-weight: 500; font-size: var(--a-under-size); line-height: 1.2; color: rgba(0,0,0,0.65); }
 
-.a-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 40px; }
-.a-info__rad { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.a-info__etikett { font-family: var(--font-heading); font-weight: 700; font-size: var(--a-etikett-size); letter-spacing: 0.12em; text-transform: uppercase; line-height: 1; color: rgba(0,0,0,0.55); }
-.a-info__verdi { font-family: var(--font-body); font-weight: 400; font-size: var(--a-verdi-size); line-height: 1.25; }
-/* Graderingsprikk i turtips. På foto (Merkelapp) er det .m-prikk med hvit kant. */
-.a-grad { display: inline-block; width: 22px; height: 22px; border-radius: 999px; margin-right: 12px; vertical-align: -1px; }
+/* Fakta med ikon (8. desember 2026), i samme språk som Merkelapp: hvit sirkel med ikon (.m-ikon)
+   og verdien ved siden av. To kolonner, og en verdi over to linjer får hele bredden (plakatFakta() i
+   beregn.js, som regner med linjehøyden 1,2 her). */
+.a-fakta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 36px; }
+.a-fakta__rad { display: flex; align-items: center; gap: 16px; min-width: 0; font-family: var(--font-body); font-weight: 500; font-size: var(--a-verdi-size); line-height: 1.2; color: var(--sort); }
+.a-fakta__rad--bred { grid-column: 1 / -1; }
+/* Jevne linjer når verdien går over to, så ikke ett ord blir stående alene. */
+.a-fakta__rad > span:last-child { text-wrap: balance; }
+/* Graderingsprikk i turtips, i den hvite sirkelen. På foto (Merkelapp) er det .m-prikk med hvit kant. */
+.a-grad { display: block; width: 26px; height: 26px; border-radius: 999px; }
 
 .a-tekst { font-family: var(--font-body); font-weight: 400; font-size: var(--a-tekst-size); line-height: 1.35; color: rgba(0,0,0,0.8); }
 
@@ -478,7 +496,7 @@ textarea.tekstfelt { resize: vertical; line-height: 1.4; }
    ========================================================= */
 .s-flate { width: var(--bredde); height: var(--hoyde); position: relative; overflow: hidden; background: var(--foto-bakgrunn); color: var(--hvit); }
 .s-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,30,22,0.000) 45%, rgba(20,30,22,0.028) 51.9%, rgba(20,30,22,0.108) 58.8%, rgba(20,30,22,0.228) 65.6%, rgba(20,30,22,0.370) 72.5%, rgba(20,30,22,0.512) 79.4%, rgba(20,30,22,0.632) 86.2%, rgba(20,30,22,0.712) 93.1%, rgba(20,30,22,0.740) 100%); }
-/* Avsender på Postkort-nivået (16. oktober 2026): navnet som overlinje øverst, som .a-overlinje i Plakat,
+/* Avsender på Postkort-nivået (16. oktober 2026): navnet som overlinje øverst,
    med en svak skygge så det kan leses på lys himmel. I historie står det under Instagrams knapper (--m-topp). */
 .s-avsender-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,30,22,0.42) 0%, rgba(20,30,22,0) 26%); }
 .s-avsender { position: absolute; left: 64px; top: var(--m-topp, 56px); font-family: var(--font-heading); font-weight: 500; font-size: 26px; letter-spacing: 0.18em; line-height: 1; color: var(--hvit); white-space: nowrap; }
@@ -516,7 +534,6 @@ textarea.tekstfelt { resize: vertical; line-height: 1.4; }
 /* ---------- Turbo, Barnas Turlags maskot ---------- */
 .p-turbo { position: absolute; height: var(--turbo-h, 200px); width: auto; display: block; pointer-events: none; }
 .p-turbo--hero { right: 46px; bottom: 28px; }
-.p-turbo--underlogo { right: 46px; top: 150px; height: calc(var(--turbo-h, 200px) * 0.8); }
 .p-turbo--band { right: var(--a-pad, 64px); bottom: calc(var(--band-h, 88px) + 24px); z-index: 1; }
 .p-turbo--fotoflate { right: 40px; bottom: 24px; }
 

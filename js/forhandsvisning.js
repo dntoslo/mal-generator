@@ -1,11 +1,11 @@
-/* Forhåndsvisningen: tegning av plakaten, plassjekk, skalering, bunnlinjen
-   og bildet over hele skjermen på mobil. */
+/* Forhåndsvisningen: tegning av plakaten, plassjekk, skalering, bunnlinjen,
+   bildet over hele skjermen på mobil og utsnittet som justeres ved bildet. */
 import { beregn } from "./beregn.js";
 import { MAKS_FORSTORRELSE } from "./bilder.js";
 import { $, $$, aktivtNivaa, erKalender } from "./hjelpere.js";
 import { malKarusellSide } from "./karusell.js";
 import { FORMATER } from "./konstanter.js";
-import { MALER, MALER_ARR } from "./maler.js";
+import { MALER_ARR, malKalender } from "./maler.js";
 import { vanligStatus } from "./skjema.js";
 import { state } from "./tilstand.js";
 
@@ -22,6 +22,8 @@ export function finnElementer() {
   el.forhandsvisning = $("#forhandsvisning"); el.lagre = $("#lagre"); el.klar = $("#klar");
   el.mini = $("#mini"); el.bunnlinjeStatus = $("#bunnlinje-status"); el.seBildet = $("#se-bildet");
   el.bunnlinjeLagre = $("#bunnlinje-lagre"); el.lukkBildet = $("#lukk-bildet"); el.appVarsel = $("#app-varsel");
+  el.verktoy = $("#verktoy"); el.utsnitt = $("#utsnitt"); el.draHint = $("#dra-hint");
+  el.justerUtsnitt = $("#juster-utsnitt"); el.justerUtsnittSkjema = $("#juster-utsnitt-skjema");
 }
 
 // Skriver bare når teksten er ny, så skjermlesere ikke leser opp det samme ved hvert tastetrykk.
@@ -70,6 +72,7 @@ export function apneBildet(kilde) {
 
 export function lukkBildet() {
   if (!arkApent()) return;
+  settUtsnittModus(false, false);
   document.body.classList.remove("viser-bildet");
   el.forhandsvisning.removeAttribute("role");
   el.forhandsvisning.removeAttribute("aria-modal");
@@ -78,6 +81,29 @@ export function lukkBildet() {
   if (sist) oppdaterMini(sist);
   if (arkKilde && arkKilde.focus) arkKilde.focus({ preventScroll: true });
   arkKilde = null;
+}
+
+/* ---------- Utsnittet justeres ved bildet (8. desember 2026) ----------
+   «Juster utsnitt» bytter verktøyraden under bildet med zoom, «Midtstill» og «Ferdig», og da
+   kan bildet dras (kobleDra() i hendelser.js). Til da sto tre glidere i skjemaet, og på mobil
+   lå bildet bak «Se bildet» mens man flyttet på det. Sider uten foto (listesidene i karusellen)
+   har ikke noe utsnitt, og da er knappene av. */
+var utsnittModus = false;
+export function utsnittApent() { return utsnittModus; }
+function harFoto() { return Boolean($("[data-foto]", el.plakat)); }
+
+// fokus: false når noe annet enn brukeren lukker (arket lukkes, siden har ikke foto).
+export function settUtsnittModus(apen, fokus) {
+  apen = Boolean(apen) && harFoto();
+  if (apen === utsnittModus || !el.utsnitt) return;
+  utsnittModus = apen;
+  el.utsnitt.hidden = !apen;
+  el.verktoy.hidden = apen;
+  el.draHint.hidden = !apen;
+  document.body.classList.toggle("juster-utsnitt", apen);
+  el.justerUtsnitt.setAttribute("aria-expanded", apen ? "true" : "false");
+  skalerForhandsvisning();
+  if (fokus !== false) (apen ? $("[data-utsnitt=z]", el.utsnitt) : el.justerUtsnitt).focus({ preventScroll: true });
 }
 
 // Miniatyren i linjen nederst er en kopi av plakaten, skalert ned til 56 px høyde.
@@ -94,7 +120,7 @@ export function oppdaterMini(b) {
   el.mini.replaceChildren(boks);
 }
 
-// Varselet i utsnittsboksen når fotoet forstørres så mye at det blir mykt, både for
+// Varselet over lagreknappen når fotoet forstørres så mye at det blir mykt, både for
 // eksempelbilder og egne bilder. Anbefalt størrelse er den som gir ett bildepunkt per punkt.
 export function opplosningTekst(b) {
   if (!b.forstorrelse || b.forstorrelse <= MAKS_FORSTORRELSE) return "";
@@ -109,19 +135,33 @@ export function opplosningTekst(b) {
 // Siste beregning, så knappene i karusellen ikke må regne ut alt på nytt.
 export var sist = null;
 
+// Variablene som ble satt på plakaten sist. De som ikke er med i den nye beregningen, fjernes,
+// så plakaten bare avhenger av det som vises nå, som måleelementet (maaleElement()). Til
+// 8. desember 2026 ble de hengende igjen fra forrige mal, og kontrollsiden merket da plakater
+// som endret når en annen mal fikk en ny variabel.
+var forrigeVars = [];
+
 export function renderPlakat(b) {
   b = b || beregn();
   sist = b;
   var p = el.plakat;
-  Object.keys(b.vars).forEach(function (k) { p.style.setProperty(k, b.vars[k]); });
+  forrigeVars.forEach(function (k) { if (!(k in b.vars)) p.style.removeProperty(k); });
+  forrigeVars = Object.keys(b.vars);
+  forrigeVars.forEach(function (k) { p.style.setProperty(k, b.vars[k]); });
   p.setAttribute("data-mal", state.mal);
   p.setAttribute("data-format", state.format);
   var enkelt = !erKalender(b.mal);
-  p.setAttribute("data-oppsett", b.karusell ? "karusell" : (enkelt ? b.nivaa : state.oppsett));
-  p.innerHTML = b.karusell ? malKarusellSide(b) : (enkelt ? MALER_ARR[b.nivaa](b) : MALER[state.oppsett](b));
+  // «topp» er listen i turkalender og program. Navnet er fra da det fantes flere oppsett.
+  p.setAttribute("data-oppsett", b.karusell ? "karusell" : (enkelt ? b.nivaa : "topp"));
+  p.innerHTML = b.karusell ? malKarusellSide(b) : (enkelt ? MALER_ARR[b.nivaa](b) : malKalender(b));
   // Bildeadressen settes direkte på elementet, ikke via CSS-variabel,
   // så data-URL-er fra egne bilder alltid overlever.
   $$("[data-foto]", p).forEach(function (f) { f.style.backgroundImage = 'url("' + String(b.bilde).replace(/"/g, "%22") + '")'; });
+  // Uten foto i bildet er det ikke noe utsnitt å justere.
+  var foto = harFoto();
+  if (el.justerUtsnitt) el.justerUtsnitt.disabled = !foto;
+  if (el.justerUtsnittSkjema) el.justerUtsnittSkjema.disabled = !foto;
+  if (!foto) settUtsnittModus(false, false);
   // Plassen sjekkes før skaleringen, så advarselen er med når plassen til bildet regnes ut.
   if (enkelt) sjekkPlass(p);
   else if (!b.karusell && !b.forMange) sjekkListe(p);
@@ -180,19 +220,15 @@ function sjekkPlass(p) {
   var plakatNivaa = aktivtNivaa() === "plakat";
   visAdvarsel(!trangt ? "" : plakatNivaa
     ? "Innholdet får ikke plass i dette formatet. Kort ned teksten, tøm et felt, eller bytt til Historie."
-    : "Teksten får ikke plass på fotoet. Kort ned tittelen eller undertittelen, eller velg Plakat for mer tekst.",
+    : "Teksten får ikke plass på fotoet. Kort ned tittelen eller undertittelen, eller velg «Bilde og tekst» for å få med mer.",
     plakatNivaa ? "Innholdet får ikke plass" : "Teksten får ikke plass");
 }
 
-// Turkalender og program har maksgrenser som holder for vanlige turmål. Mange turmål over
-// to linjer eller mange detaljer kan likevel gjøre listen for høy, og da sier vi fra.
-// I «Bilde øverst» renner radene over nederst, i «Stort bilde» når kortet opp i tittelen.
+// Listen i turkalender og program måles før plakaten bygges (forMange i beregnTurkalender()).
+// Her sjekkes bare at den ferdige listen faktisk slutter innenfor bildet, som sikkerhetsnett.
 function sjekkListe(p) {
-  var trangt = false;
-  var rader = $(".p-rader", p);
-  if (rader) trangt = rader.scrollHeight > rader.clientHeight + 1;
-  var kort = $(".p-kort", p), tekst = $(".p-hero__tekst", p);
-  if (kort && tekst) trangt = kort.offsetTop < tekst.offsetTop + tekst.offsetHeight + 24;
+  var dager = $(".p-dager", p);
+  var trangt = Boolean(dager) && dager.offsetTop + dager.offsetHeight > dager.parentNode.clientHeight + 1;
   var hva = state.mal === "program" ? "Programmet" : "Turene";
   visAdvarsel(trangt ? hva + " får ikke plass i bildet. Kort ned teksten, fjern turleder og lengde, eller velg Karusell." : "",
     hva + " får ikke plass");
@@ -200,10 +236,10 @@ function sjekkListe(p) {
 
 // Bildet er maks 540 px bredt. På brede skjermer (festet ved siden av skjemaet) og når det
 // er åpnet over hele skjermen på mobil, krympes det i tillegg, så alt fra toppen av
-// forhåndsvisningen til og med lagreknappen står innenfor vinduet: tittel, variant,
-// karusellknapper og advarsel. Høydene måles, fordi teksten kan gå over flere linjer.
-// De andre delene av forhåndsvisningen får samme bredde som bildet (--forh-bredde),
-// men ikke smalere enn 380 px, så variantknappen og teksten ved siden av får plass.
+// forhåndsvisningen til og med lagreknappen står innenfor vinduet: formatvalget,
+// karusellknappene, verktøyraden og advarslene. Høydene måles, fordi teksten kan gå over
+// flere linjer. De andre delene av forhåndsvisningen får samme bredde som bildet
+// (--forh-bredde), men ikke smalere enn 380 px, så fanene og knappene får plass.
 export function skalerForhandsvisning(fmt) {
   fmt = fmt || FORMATER[state.format];
   var fv = el.forhandsvisning;

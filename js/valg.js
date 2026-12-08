@@ -1,13 +1,15 @@
 /* Valg med følger: avsender, hytte, sesongtype, turforslag fra UT.no og
-   «Prøv en annen variant». */
+   «Ny variant». */
 import { brukEksempelbilder } from "./bilder.js";
 import { el } from "./forhandsvisning.js";
-import { aktivtNivaa, byttEksempeltekst, erKalender, erKarusell, esc, finnHytte, tillattMal, valgtHytte } from "./hjelpere.js";
-import { FARGER, GRAD, HYTTER, PLASSERINGER, SESONG_TYPER, SIGNATURER, TIPS_FELT } from "./konstanter.js";
+import { aktivtNivaa, byttEksempeltekst, erKalender, erKarusell, esc, finnHytte, iArtifact, tillattMal, valgtHytte } from "./hjelpere.js";
+import { ARTIFACT_ADRESSE, FARGER, GRAD, HYTTER, PLASSERINGER, SESONG_TYPER, SIGNATURER, TIPS_FELT } from "./konstanter.js";
 import { oppdater, render } from "./render.js";
 import { sesongPreset, standardSkjema, state } from "./tilstand.js";
 
+// I artifacten slipper bare et enkelt #navn gjennom til siden, så der er lenken #leirvassbu.
 export function hytteLenke(h) {
+  if (iArtifact()) return ARTIFACT_ADRESSE ? ARTIFACT_ADRESSE + "#" + h.id : "";
   return window.location.origin + window.location.pathname + "?hytte=" + h.id;
 }
 
@@ -22,8 +24,6 @@ export function byggHytteliste() {
 export function velgAvsender(avs) {
   if (avs === state.avsender) return;
   var patch = { avsender: avs };
-  // Hyttene bruker bare normal tekststørrelse (15. oktober 2026).
-  if (avs === "hytte") patch.tekst = "normal";
   if (!tillattMal(state.mal, avs)) {
     patch.mal = avs === "hytte" ? (state.mal === "turkalender" ? "program" : "sesong")
                                 : (state.mal === "program" ? "turkalender" : "arrangement");
@@ -123,11 +123,11 @@ export function velgSesongType(type) {
   oppdater(patch);
 }
 
-// «Prøv en annen variant» bytter det som kan varieres uten at innholdet endres:
-// farge og plassering i Merkelapp, signatur i Postkort, farge i Plakat og oppsett i kalenderen.
+// «Ny variant» (het «Prøv en annen variant» til 8. desember 2026) bytter det som kan varieres
+// uten at innholdet endres: farge og plassering i Merkelapp og på karusellens forside, signatur
+// i Postkort, og farge i Plakat og i listen i turkalender og program. Kalenderne byttet oppsett
+// til 8. desember 2026, da «Stort bilde» ble fjernet.
 export function nyVariant() {
-  // Karusellen varierer forsiden som Merkelapp. Ellers bytter kalenderne oppsett.
-  if (erKalender(state.mal) && !erKarusell()) { oppdater({ oppsett: state.oppsett === "topp" ? "bakgrunn" : "topp" }); return; }
   var nivaa = aktivtNivaa();
   var farger = Object.keys(FARGER);
   if (nivaa === "postkort") {
@@ -135,7 +135,8 @@ export function nyVariant() {
     oppdater({ signatur: sig[(sig.indexOf(state.signatur) + 1) % sig.length] });
     return;
   }
-  if (nivaa === "plakat") {
+  // Merkelappen står på fast plass i Plakat og i listen, så der byttes bare fargen.
+  if (nivaa === "plakat" || (erKalender(state.mal) && !erKarusell())) {
     oppdater({ farge: farger[(farger.indexOf(state.farge) + 1) % farger.length] });
     return;
   }

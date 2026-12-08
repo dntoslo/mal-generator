@@ -1,8 +1,8 @@
-/* Plakatmalene: turkalender og program (MALER) og enkeltmalene på tre nivåer
+/* Plakatmalene: turkalender og program (malKalender()) og enkeltmalene på tre nivåer
    (MALER_ARR). Bare html, all utregning skjer i beregn.js. */
-import { avsenderMeta, avsenderNavn, detaljerFor, esc, ikon, overlinjeNavn } from "./hjelpere.js";
+import { avsenderMeta, avsenderNavn, detaljerFor, esc, grupperDager, ikon } from "./hjelpere.js";
 import { underEllerDato } from "./innhold.js";
-import { GRAD, LOGO, PLASSERINGER, SIGNATURER, TURBO } from "./konstanter.js";
+import { FAKTA_MAKS, GRAD, LOGO, PLASSERINGER, SIGNATURER, TURBO } from "./konstanter.js";
 import { state } from "./tilstand.js";
 
 // Turleder, lengde, gradering og påmelding under turmålet. Tom streng uten detaljer.
@@ -16,25 +16,37 @@ export function malDetaljer(t) {
   return html + '</div>';
 }
 
-// Én tur eller ett programpunkt i turkalenderen og programmet. Ekstra argumenter fra map() ignoreres.
-export function malRad(t) {
-  return '<div class="p-rad">' +
-    '<div class="p-chip"><div class="p-chip__dag">' + esc(t.dag) + '</div><div class="p-chip__dato">' + esc(t.dato) + '</div></div>' +
-    '<div class="p-info">' +
-      '<div class="p-info__tittel">' + esc(t.tittel) + '</div>' +
-      '<div class="p-info__sted">' + esc(t.sted) + '</div>' +
-      malDetaljer(t) +
-    '</div>' +
-    '<div class="p-tid">' + esc(t.tid) + '</div>' +
-  '</div>';
+function malDatofelt(d) {
+  return '<div class="p-chip"><div class="p-chip__dag">' + esc(d.dag) + '</div><div class="p-chip__dato">' + esc(d.dato) + '</div></div>';
 }
 
-// Den runde T-en kan skrus av, uavhengig av båndet nederst. Logoen er alltid
-// dnt-logo.png, kvadratisk og uendret, i en hvit sirkel. Brukes bare i turkalender
-// og program. De andre malene har logoen i stempelet i stedet (14. oktober 2026).
-function malLogo(klasse) {
-  if (!state.visLogo) return "";
-  return '<div class="p-logo ' + (klasse || "") + '"><img src="' + LOGO + '" alt="DNT"></div>';
+// Listen i turkalender og program (8. desember 2026): én blokk per dag med ett datofelt, og klokkeslettet
+// først i hvert punkt, som i karusellen. Har ingen punkter klokkeslett, faller kolonnen bort.
+// Samme html måles i beregnTurkalender(), så fotoet kan ta resten av høyden.
+export function malDager(rader) {
+  var medTid = rader.some(function (t) { return (t.tid || "").trim(); });
+  return '<div class="p-dager' + (state.format === "story" ? " p-dager--historie" : "") + '">' +
+    grupperDager(rader).map(function (d) {
+      return '<div class="p-dag">' + malDatofelt(d) + '<div class="p-poster">' + d.poster.map(function (t) {
+        return '<div class="p-post">' +
+          (medTid ? '<div class="p-post__tid">' + esc(t.tid) + '</div>' : "") +
+          '<div class="p-info">' +
+            '<div class="p-info__tittel">' + esc(t.tittel) + '</div>' +
+            (t.sted ? '<div class="p-info__sted">' + esc(t.sted) + '</div>' : "") +
+            malDetaljer(t) +
+          '</div></div>';
+      }).join("") + '</div></div>';
+    }).join("") + '</div>';
+}
+
+// Perioden i merkelapp over tittelen, nederst i fotoet i turkalender og program, som på karusellens
+// forside. Måles i beregnTurkalender(), så fotoet aldri blir lavere enn stempel og tekst trenger.
+// Uten liste fyller fotoet hele bildet, og i historie står teksten da over Instagrams knapper.
+export function malHeroTekst(kal, tittelBryt, alene) {
+  return '<div class="p-hero__bunn' + (alene && state.format === "story" ? " p-hero__bunn--historie" : "") +
+    (state.visTurbo ? " m-innhold--turbo" : "") + '">' +
+    malMerke((kal.periode || "").trim()) +
+    '<div class="p-tittel' + (tittelBryt ? " p-tittel--bryt" : "") + '">' + esc(kal.tittel) + '</div></div>';
 }
 
 // Turbo, Barnas Turlags maskot. Valgfri, står alltid i tillegg til DNT-logoen.
@@ -51,32 +63,21 @@ function malBunn(klasse) {
     '<span class="p-bunn__lenke">' + esc(state.lenke) + '</span></div>';
 }
 
-export var MALER = {
-  topp: function (b) {
-    return '<div class="p-flate">' +
-      '<div class="p-hero">' +
-        '<div class="p-foto" data-foto></div><div class="p-scrim p-scrim--topp"></div>' +
-        '<div class="p-hero__tekst"><span class="p-overlinje p-overlinje--topp">' + esc(b.kal.navn.toUpperCase()) + '</span><span class="p-tittel' + (b.tittelBryt ? " p-tittel--bryt" : "") + '">' + esc(b.kal.tittel) + '</span></div>' +
-        malLogo() + malTurbo("p-turbo--hero") +
-        '<div class="p-periode">' + esc(b.kal.periode) + '</div>' +
-      '</div>' +
-      '<div class="p-rader">' + b.synlige.map(malRad).join("") + '</div>' +
-      malBunn() +
-    '</div>';
-  },
-  bakgrunn: function (b) {
-    return '<div class="p-flate p-flate--bakgrunn">' +
-      '<div class="p-foto p-foto--fyll" data-foto></div><div class="p-scrim p-scrim--bakgrunn"></div>' +
-      '<div class="p-hero__tekst p-hero__tekst--lav"><span class="p-overlinje">' + esc(b.kal.navn.toUpperCase()) + (b.kal.navn ? '<span class="p-overlinje__skille"></span>' : "") + esc(b.kal.periode) + '</span><span class="p-tittel' + (b.tittelBryt ? " p-tittel--bryt" : "") + '">' + esc(b.kal.tittel) + '</span></div>' +
-      malLogo("p-logo--lav") + malTurbo("p-turbo--underlogo") +
-      '<div class="p-kort' + (state.kortGlass ? " p-kort--glass" : "") + '">' +
-        '<div class="p-kort__liste p-kort__liste--bakgrunn">' + b.synlige.map(malRad).join("") + '</div>' +
-        malBunn("p-bunn--tett") +
-      '</div>' +
-    '</div>';
-  }
-};
-
+// Turkalender og program har ett oppsett: foto øverst og listen under. Det bruker ordforrådet fra
+// Merkelapp og karusellens forside (8. desember 2026): stempel for avsender, perioden i merkelapp
+// over tittelen, og listen med én blokk per dag. «Stort bilde», med listen i et hvitt kort over
+// fotoet, ble fjernet samme dag fordi kortet dekket motivet. Ikke legg det inn igjen uten avklaring.
+export function malKalender(b) {
+  return '<div class="p-flate">' +
+    '<div class="p-hero">' +
+      '<div class="p-foto" data-foto></div><div class="m-scrim m-scrim--nede"></div>' +
+      malStempel() + malTurbo("p-turbo--hero") +
+      malHeroTekst(b.kal, b.tittelBryt, !b.synlige.length) +
+    '</div>' +
+    (b.synlige.length ? malDager(b.synlige) : "") +
+    malBunn() +
+  '</div>';
+}
 
 function malChip(d) {
   return '<div class="a-chip">' +
@@ -91,15 +92,21 @@ function malMerke(tekst) {
 
 function malArrTittel(b) {
   var inn = b.innhold;
+  var under = underEllerDato(inn);
   return '<div class="a-tittel' + (b.tittelBryt ? " a-tittel--bryt" : "") + '">' + esc(inn.tittel) + '</div>' +
-    (inn.under ? '<div class="a-under">' + esc(inn.under) + '</div>' : "");
+    (under ? '<div class="a-under">' + esc(under) + '</div>' : "");
 }
 
-function malArrInfo(b) {
-  if (!b.info.length) return "";
-  return '<div class="a-info">' + b.info.map(function (r) {
-    var prikk = r.farge ? '<span class="a-grad" style="background:' + r.farge + '"></span>' : "";
-    return '<div class="a-info__rad"><span class="a-info__etikett">' + esc(r.etikett) + '</span><span class="a-info__verdi">' + prikk + esc(r.verdi) + '</span></div>';
+// Fakta med ikon i Plakat, i samme språk som Merkelapp (8. desember 2026). De erstattet rutenettet
+// med etikett og verdi, som leste som et skjema. Opptil fire i to kolonner, og en lang verdi får
+// hele bredden (b.fakta fra plakatFakta() i beregn.js, som måler denne html-en). Gradering har
+// prikk i graderingsfargen.
+export function malPlakatFakta(b) {
+  if (!b.fakta.length) return "";
+  return '<div class="a-fakta">' + b.fakta.map(function (f) {
+    var merke = f.ikon ? ikon(f.ikon) : '<span class="a-grad" style="background:' + (f.prikk || "#0F0F0F") + '"></span>';
+    return '<div class="a-fakta__rad' + (f.bred ? " a-fakta__rad--bred" : "") + '"><span class="m-ikon">' + merke + '</span>' +
+      '<span>' + esc(f.verdi) + '</span></div>';
   }).join("") + '</div>';
 }
 
@@ -114,25 +121,26 @@ function malMeny(b) {
   }).join("") + '</div>';
 }
 
-// Toppen av Plakat. Med dato står datofeltet ved siden av merkelapp og tittel,
-// uten dato står merkelappen over tittelen.
+// Toppen av Plakat, med samme regel som Merkelapp (8. desember 2026): merkelappen står over
+// tittelen, og datoen blir undertittel når undertittelen er tom (underEllerDato()). Uten merkelapp
+// står datofeltet ved siden av tittelen. Før sto datofelt og merkelapp samtidig, og «Booking åpner»
+// hadde tre tidsangivelser som konkurrerte.
 function malArrTopp(b) {
   var inn = b.innhold;
-  if (inn.dato) {
-    return '<div class="a-topp">' + malChip(inn.dato) +
-      '<div class="a-topp__tekst">' + malMerke(inn.merke) + malArrTittel(b) + '</div></div>';
+  if (inn.dato && !inn.merke) {
+    return '<div class="a-topp">' + malChip(inn.dato) + '<div class="a-topp__tekst">' + malArrTittel(b) + '</div></div>';
   }
   return '<div class="a-topp a-topp--merke">' + malMerke(inn.merke) + '<div class="a-topp__tekst">' + malArrTittel(b) + '</div></div>';
 }
 
 // Innholdet under fotoet i Plakat. Samme html måles i beregnEnkelt(), så fotoet kan ta resten.
 export function malPlakatInnhold(b) {
-  return '<div class="a-innhold a-innhold--fyll">' + malArrTopp(b) + malMeny(b) + malArrInfo(b) + malArrTekst(b) + "</div>";
+  return '<div class="a-innhold a-innhold--fyll">' + malArrTopp(b) + malMeny(b) + malPlakatFakta(b) + malArrTekst(b) + "</div>";
 }
 
-// Stempelet med logo, avsenderens navn og høyde. Står øverst til venstre i Merkelapp,
-// eller nederst når teksten står øverst. Den eneste logoen i de organiske innleggene.
-function malStempel(klasse) {
+// Stempelet med logo, avsenderens navn og høyde. Står øverst til venstre i Merkelapp, Plakat,
+// turkalender og program, eller nederst når teksten står øverst. Den eneste logoen i de organiske innleggene.
+export function malStempel(klasse) {
   var navn = avsenderNavn();
   if (!state.visMerke || !navn) return "";
   var meta = avsenderMeta();
@@ -142,7 +150,7 @@ function malStempel(klasse) {
 }
 
 function malIkonFakta(b) {
-  var fakta = b.innhold.fakta.slice(0, 2);
+  var fakta = b.innhold.fakta.slice(0, FAKTA_MAKS.merkelapp);
   if (!fakta.length) return "";
   return '<div class="m-fakta">' + fakta.map(function (f) {
     var merke = f.ikon ? '<span class="m-ikon">' + ikon(f.ikon) + '</span>'
@@ -179,8 +187,7 @@ export var MALER_ARR = {
   plakat: function (b) {
     return '<div class="a-flate">' +
       '<div class="a-foto a-foto--topp">' +
-        '<div class="p-foto" data-foto></div><div class="a-scrim a-scrim--topp"></div>' +
-        '<div class="a-overlinje">' + esc(overlinjeNavn().toUpperCase()) + '</div>' + malTurbo("p-turbo--fotoflate") +
+        '<div class="p-foto" data-foto></div>' + malStempel() + malTurbo("p-turbo--fotoflate") +
       '</div>' +
       malPlakatInnhold(b) +
       malBunn() +
@@ -190,7 +197,7 @@ export var MALER_ARR = {
     var s = b.sig;
     var v = SIGNATURER[state.signatur] ? state.signatur : "a";
     // Sesong, Arrangement, Turtips og Meny på Postkort-nivå har ellers ingen avsender i bildet.
-    // Navnet står da som overlinje øverst, som i Plakat (16. oktober 2026). Postkort-malen har
+    // Navnet står da som overlinje øverst (16. oktober 2026). Postkort-malen har
     // navnet i signaturen allerede.
     var navn = state.mal !== "postkort" ? avsenderNavn() : "";
     var avsender = navn ? '<div class="s-avsender-scrim"></div><div class="s-avsender">' + esc(navn.toUpperCase()) + "</div>" : "";

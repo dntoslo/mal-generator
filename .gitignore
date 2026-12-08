@@ -1,6 +1,9 @@
 # Originalbundlen fra Claude Design (13 MB) og ukomprimerte kildebilder
 original/
 
+# Forsiden til artifacten på claude.ai, lages av verktoy/lag-artifact.py
+artifact.html
+
 # macOS
 .DS_Store
 

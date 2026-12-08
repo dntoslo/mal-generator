@@ -12,12 +12,15 @@
    eller css/ endres, ellers kan nettleseren blande gamle og nye filer.
    ========================================================= */
 import { brukEksempelbilder } from "./bilder.js";
+import { forberedLagring } from "./eksport.js";
 import { el, finnElementer } from "./forhandsvisning.js";
 import { kobleHendelser } from "./hendelser.js";
+import { $$, iArtifact } from "./hjelpere.js";
 import { MAALTE_FONTER } from "./konstanter.js";
 import { hent, lesLenke } from "./lagring.js";
 import { fonterErKlare } from "./maaling.js";
 import { render } from "./render.js";
+import { fargeprikker } from "./skjema.js";
 import { state } from "./tilstand.js";
 import { byggHytteliste } from "./valg.js";
 
@@ -25,6 +28,11 @@ function start() {
   finnElementer();
   // Inne i Messenger, Facebook og Instagram virker nedlasting sjelden. Da vises et varsel øverst.
   if (el.appVarsel && /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger/i.test(navigator.userAgent || "")) el.appVarsel.hidden = false;
+  // Hjelpeteksten om lagring har én utgave for nettsiden og én for artifacten på claude.ai.
+  var miljo = iArtifact() ? "artifact" : "nett";
+  $$("[data-miljo]").forEach(function (e) { e.hidden = e.getAttribute("data-miljo") !== miljo; });
+  forberedLagring();
+  fargeprikker();
   byggHytteliste();
   hent();
   lesLenke();

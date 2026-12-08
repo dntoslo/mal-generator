@@ -1,8 +1,9 @@
-/* Eksport: PNG med html2canvas fra en skjult 1:1-klone, nedlasting og delingsark. */
+/* Eksport: PNG med html2canvas fra en skjult 1:1-klone, nedlasting og delingsark.
+   I artifacten på claude.ai lagres filene gjennom claude.ai (lagreIArtifact()). */
 import { beregn } from "./beregn.js";
 import { bildeMal, malBilde } from "./bilder.js";
 import { el, renderPlakat } from "./forhandsvisning.js";
-import { erKalender, erKarusell, slug, valgtHytte } from "./hjelpere.js";
+import { erKalender, erKarusell, iArtifact, slug, valgtHytte } from "./hjelpere.js";
 import { oppdater } from "./render.js";
 import { mobilDeling } from "./skjema.js";
 import { state } from "./tilstand.js";
@@ -92,6 +93,70 @@ async function eksporterPlakat(b) {
   }
 }
 
+/* ---------- Lagring i artifacten på claude.ai ----------
+   Rammen rundt en artifact stopper nedlasting og delingsark som siden starter selv. Filene
+   går i stedet gjennom claude.ai («downloads»), som spør brukeren før hver fil lagres.
+   Evnen hentes én gang. Svaret kan drøye, så den hentes allerede ved oppstart. */
+var artifactLagring = null;
+
+// window.claude legges inn av claude.ai. Kommer den ikke innen tre sekunder, finnes den ikke
+// i denne visningen.
+async function ventPaaClaude() {
+  for (var i = 0; i < 30; i++) {
+    if (window.claude && typeof window.claude.use === "function") return window.claude;
+    await vent(100);
+  }
+  return null;
+}
+
+function hentArtifactLagring() {
+  if (!artifactLagring) {
+    artifactLagring = ventPaaClaude()
+      .then(function (claude) { return claude ? claude.use("downloads") : null; })
+      .catch(function () { return null; });
+  }
+  // Uten svar innen åtte sekunder regnes lagring som utilgjengelig i denne visningen.
+  return Promise.race([artifactLagring, vent(8000).then(function () { return null; })]);
+}
+
+export function forberedLagring() {
+  if (iArtifact()) hentArtifactLagring();
+}
+
+// Lagrer én fil. Svarer «lagret», «avbrutt» (brukeren sa nei), «vent» (for mange
+// spørsmål på kort tid) eller «feil».
+async function lagreIArtifact(fil) {
+  var lagring = await hentArtifactLagring();
+  if (!lagring) return "feil";
+  try {
+    await lagring.save({ filename: fil.name, data: fil });
+    return "lagret";
+  } catch (e) {
+    if (e && e.code === "declined") return "avbrutt";
+    if (e && e.code === "rate_limited") return "vent";
+    console.error(e);
+    return "feil";
+  }
+}
+
+// Lagrer filene etter hverandre. De som ikke ble lagret, blir liggende i state.delingsFiler,
+// så neste trykk på knappen fortsetter der det stoppet uten å lage bildene på nytt.
+async function lagreFilerIArtifact(filer) {
+  var igjen = filer.slice(), utfall = "lagret";
+  visFeil("");
+  oppdater({ laster: true, delingsFiler: igjen }, { lagre: false, beholdFiler: true });
+  while (igjen.length && utfall === "lagret") {
+    utfall = await lagreIArtifact(igjen[0]);
+    if (utfall === "vent") { await vent(2500); utfall = await lagreIArtifact(igjen[0]); }
+    if (utfall === "lagret") igjen = igjen.slice(1);
+  }
+  // Er noe endret mens spørsmålet sto oppe, er filene utdaterte og slippes.
+  var gjelder = Boolean(state.delingsFiler);
+  oppdater({ laster: false, delingsFiler: igjen.length && gjelder ? igjen : null }, { lagre: false, beholdFiler: true });
+  if (utfall === "feil") visFeil("Lagring virker ikke i denne visningen. Åpne Turposten på claude.ai i Chrome, Edge eller Safari, og prøv igjen.");
+  if (utfall === "vent") visFeil("Claude trenger en liten pause mellom lagringene. Vent litt, og trykk på knappen igjen.");
+}
+
 // Delingsark virker bare med et nytt trykk fra brukeren, så på mobil lages bildene
 // først og deles i neste trykk.
 function kanDeleFiler(filer) {
@@ -99,6 +164,7 @@ function kanDeleFiler(filer) {
 }
 
 async function delFiler(filer) {
+  if (iArtifact()) { await lagreFilerIArtifact(filer); return; }
   try {
     await navigator.share({ files: filer });
   } catch (e) {
@@ -142,6 +208,7 @@ async function lastNedKarusell() {
     state.karusellSide = aktiv;
   }
 
+  if (filer.length && iArtifact()) { await lagreFilerIArtifact(filer); return; }
   if (filer.length && kanDeleFiler(filer)) {
     oppdater({ laster: false, delingsFiler: filer }, { lagre: false, beholdFiler: true });
     return;
@@ -164,7 +231,7 @@ export async function lastNed() {
 
   visFeil("");
   oppdater({ laster: true }, { lagre: false });
-  var klar = null;
+  var klar = null, tilArtifact = null;
 
   try {
     await document.fonts.ready;
@@ -175,20 +242,24 @@ export async function lastNed() {
     renderPlakat(b);
     var blob = await eksporterPlakat(b);
     var navn = filnavn(b) + "-" + state.format + (b.karusell ? "-" + (b.aktiv + 1) : "") + ".png";
-    var fil = mobilDeling() ? new File([blob], navn, { type: "image/png" }) : null;
-    if (fil && kanDeleFiler([fil])) klar = [fil];
+    var fil = mobilDeling() || iArtifact() ? new File([blob], navn, { type: "image/png" }) : null;
+    if (fil && iArtifact()) tilArtifact = [fil];
+    else if (fil && kanDeleFiler([fil])) klar = [fil];
     else lastNedBlob(blob, navn);
   } catch (e) {
     console.error(e);
     visFeil("Det gikk ikke å lage bildet: " + (e && e.message ? e.message : "ukjent feil") +
       ". Prøv en annen nettleser (Chrome, Edge eller Safari), eller se «Får du ikke lastet ned?» under.");
   } finally {
-    oppdater({ laster: false, delingsFiler: klar }, { lagre: false, beholdFiler: Boolean(klar) });
+    // I artifacten tar lagreFilerIArtifact() over og avslutter «laster» selv.
+    if (!tilArtifact) oppdater({ laster: false, delingsFiler: klar }, { lagre: false, beholdFiler: Boolean(klar) });
   }
+  if (tilArtifact) await lagreFilerIArtifact(tilArtifact);
 }
 
 // Hovedknappen, både under bildet og i linjen nederst på mobil.
 export function lagreEllerDel() {
+  if (state.laster) return;
   if (state.delingsFiler) { delFiler(state.delingsFiler); return; }
   if (erKarusell()) lastNedKarusell(); else lastNed();
 }

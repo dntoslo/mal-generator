@@ -2,8 +2,8 @@
    og beregnKarusell(). */
 import { bandHoyde, merkelappVars, tittelPaaFoto } from "./beregn.js";
 import { aktivtEksempel, bakgrunn, bildeAdresse, hytteBilder, kildeBilde, onsketSesong } from "./bilder.js";
-import { $, esc, ikon, kalenderData, synligeTurer } from "./hjelpere.js";
-import { FORMATER, HYTTEMAPPE, LOGO, MAKS_KARUSELL, TITTELFONT, TITTELSPORING } from "./konstanter.js";
+import { $, esc, grupperDager, ikon, kalenderData, synligeTurer } from "./hjelpere.js";
+import { FORMATER, HYTTEMAPPE, LOGO, TITTELFONT, TITTELSPORING } from "./konstanter.js";
 import { maaleElement, tilpassStorrelse } from "./maaling.js";
 import { MALER_ARR, malDetaljer } from "./maler.js";
 import { state } from "./tilstand.js";
@@ -24,17 +24,6 @@ function ikonFor(tekst) {
 function karusellInfoLinjer() {
   return String(state.karusellInfo || "").split("\n")
     .map(function (l) { return l.trim(); }).filter(Boolean).slice(0, 5);
-}
-
-// Punkter med samme dag og dato etter hverandre samles i én blokk med ett datofelt.
-function grupperDager(rader) {
-  var blokker = [];
-  rader.forEach(function (t) {
-    var siste = blokker[blokker.length - 1];
-    if (siste && siste.dag === t.dag && siste.dato === t.dato) siste.poster.push(t);
-    else blokker.push({ dag: t.dag, dato: t.dato, poster: [t] });
-  });
-  return blokker;
 }
 
 // Fotoet på siste side («Godt å vite»). En hytte bruker et annet av sine bilder enn
@@ -104,8 +93,24 @@ export function malKarusellSide(b) {
   return malListeSide(b.kal, b.side.blokker, nr, totalt, b.listeTittelBryt);
 }
 
+// Legger dagene på sider i rekkefølge, og begynner på en ny side når neste dag ikke får plass.
+function pakk(blokker, hoyder, grense) {
+  var sider = [], naa = [], brukt = 0;
+  blokker.forEach(function (bl, i) {
+    var h = hoyder[i] || 0;
+    if (naa.length && brukt + h > grense) { sider.push(naa); naa = []; brukt = 0; }
+    naa.push(bl);
+    brukt += h;
+  });
+  if (naa.length) sider.push(naa);
+  return sider;
+}
+
 // Fordeler dagene på listesidene. Høydene måles i et skjult element med samme stiler,
 // så fordelingen følger fonter og tekststørrelse. En dag deles aldri på to bilder.
+// Dagene fordeles jevnt (8. desember 2026): først telles sidene som trengs, så senkes grensen
+// så langt det går uten at det blir flere sider. Før ble hver side fylt helt, så den første
+// kunne være full og den siste nesten tom.
 function delOppBlokker(blokker, kal, vars, tittelBryt) {
   if (!blokker.length) return { sider: [], forStor: false };
   var el = maaleElement(vars);
@@ -113,41 +118,38 @@ function delOppBlokker(blokker, kal, vars, tittelBryt) {
   var rader = $(".k-rader", el);
   var tilgjengelig = FORMATER.karusell.hoyde - rader.offsetTop - 48;
   var hoyder = Array.prototype.map.call(rader.children, function (e) { return e.offsetHeight; });
-  var sider = [], naa = [], brukt = 0, forStor = false;
-  blokker.forEach(function (bl, i) {
-    var h = hoyder[i] || 0;
-    if (h > tilgjengelig) forStor = true;
-    if (naa.length && brukt + h > tilgjengelig) { sider.push(naa); naa = []; brukt = 0; }
-    naa.push(bl);
-    brukt += h;
-  });
-  if (naa.length) sider.push(naa);
-  return { sider: sider, forStor: forStor };
+  var hoyest = Math.max.apply(null, hoyder);
+  var sider = pakk(blokker, hoyder, tilgjengelig);
+  var lav = hoyest, hoy = tilgjengelig;
+  while (lav < hoy) {
+    var midt = Math.floor((lav + hoy) / 2);
+    if (pakk(blokker, hoyder, midt).length <= sider.length) hoy = midt; else lav = midt + 1;
+  }
+  if (hoy < tilgjengelig) sider = pakk(blokker, hoyder, hoy);
+  return { sider: sider, forStor: hoyest > tilgjengelig };
 }
 
 export function beregnKarusell() {
   var s = state;
   var fmt = FORMATER.karusell;
   var kal = kalenderData();
-  var stor = s.tekst === "stor";
-  var k = stor ? 1.12 : 1;
   var band = bandHoyde();
   var synlige = synligeTurer();
   var forsideTittel = tittelPaaFoto(kal.tittel, fmt.bredde, 112, 64);
   var listeTittel = tilpassStorrelse(kal.tittel, TITTELFONT, TITTELSPORING, fmt.bredde - 128, 92, 60);
   // Forsiden er Merkelapp i innleggsformat, med de samme variablene som enkeltmalene.
-  var vars = Object.assign(merkelappVars(false, band, k, forsideTittel.px), {
+  var vars = Object.assign(merkelappVars(false, band, forsideTittel.px), {
     "--bredde": fmt.bredde + "px", "--hoyde": fmt.hoyde + "px",
     "--a-pad": "64px",
     "--k-tittel-size": listeTittel.px + "px",
-    "--k-chip": Math.round(150 * k) + "px",
-    "--k-dato-size": Math.round(60 * k) + "px",
+    "--k-chip": "150px",
+    "--k-dato-size": "60px",
     // Løftet 16. oktober 2026, som turlistene: sted 30, aktivitet 36, klokkeslett 34.
-    "--k-tid-size": Math.round(34 * k) + "px",
-    "--k-post-size": Math.round(36 * k) + "px",
-    "--k-sted-size": Math.round(30 * k) + "px",
-    "--k-info-size": Math.round(30 * k) + "px",
-    "--detalj-size": Math.round(26 * k) + "px",
+    "--k-tid-size": "34px",
+    "--k-post-size": "36px",
+    "--k-sted-size": "30px",
+    "--k-info-size": "30px",
+    "--detalj-size": "26px",
     "--turbo-h": "200px", "--band-h": band + "px"
   });
 
@@ -179,9 +181,9 @@ export function beregnKarusell() {
     mal: s.mal, kal: kal, karusell: true, nivaa: "merkelapp",
     fmt: fmt,
     opp: { tekst: "" },
-    sider: sider, aktiv: aktiv, side: side, synlige: synlige, maks: MAKS_KARUSELL,
+    sider: sider, aktiv: aktiv, side: side, synlige: synlige,
     forMange: false, forStor: deling.forStor,
-    stor: stor, u: bg.u, bilde: bilde,
+    u: bg.u, bilde: bilde,
     forstorrelse: bg.forstorrelse, langside: bg.langside,
     eksempel: forsideEksempel, fotografer: fotografer,
     tittelBryt: forsideTittel.bryt, listeTittelBryt: listeTittel.bryt,

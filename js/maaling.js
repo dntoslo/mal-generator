@@ -48,7 +48,7 @@ export function tilpassToLinjer(tekst, maksBredde, maksPx, minPx) {
 }
 
 // Skjult element med plakatens bredde og stiler, der innhold måles før plakaten bygges.
-// Brukes av karusellen (sidene), «Bilde øverst» (radene) og Plakat (innholdet under fotoet).
+// Brukes av karusellen (sidene), turkalender og program (listen) og Plakat (innholdet under fotoet).
 // Variablene settes på nytt hver gang, så ingenting henger igjen fra forrige mal.
 var maaleEl = null;
 export function maaleElement(vars) {

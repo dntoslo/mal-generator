@@ -1,9 +1,10 @@
 /* =========================================================
    DNT Oslo og Omegn: designtokens
    Farger, typografi, luft, radier, skygger og grunnstiler.
-   Fargene følger DNTs tidligere brandbook med fulle tonerekker.
-   Den nye, flate paletten (2026) ligger også her og er tillatt i nye
-   elementer. Bruk alltid tokens, aldri egne toner.
+   DNT-profilen (Brand Book 2.0) gjelder fra 8. desember 2026.
+   Tonerekkene fra den tidligere brandbooken ligger her fortsatt,
+   men nye elementer bruker bare profilens palett.
+   Bruk alltid tokens, aldri egne toner.
    ========================================================= */
 
 /* ---------- Fonter ----------
@@ -95,8 +96,10 @@
 }
 
 :root {
-  /* ---------- Merkevarefarger: tidligere brandbook (hovedsett) ---------- */
-  --dnt-rod:        #D82D20;  /* DNT Rød, hovedaksent, aldri bakgrunn for mengdetekst */
+  /* ---------- Merkevarefarger: tidligere brandbook (tonerekker) ---------- */
+  /* DNT Rød følger DNT-profilen fra 8. desember 2026 (#D6001C, før #D82D20).
+     Tonerekkene og de to mørkere beigetonene står ikke i profilen. */
+  --dnt-rod:        #D6001C;  /* DNT Rød, hovedaksent, aldri bakgrunn for mengdetekst */
   --rod-2:          #F3877F;
   --rod-3:          #F7D5D2;
   --gronn:          #71C17A;
@@ -111,15 +114,15 @@
   --oransje:        #FDA85B;
   --oransje-2:      #FFC289;
   --oransje-3:      #FFDEBF;
-  --beige-mork:     #E8D7B6;  /* datofelt på hvite rader */
-  --beige:          #F2E6D0;  /* annenhver rad, knapper, sidebakgrunn */
+  --beige-mork:     #E8D7B6;  /* bare i karusellens listesider, til de er avklart */
+  --beige:          #F2E6D0;  /* ikke i bruk i verktøyet fra 8. desember 2026, bare på kontrollsiden */
   --beige-lys:      #F8F2E4;  /* plakatbakgrunn, skjemabokser */
   --beige-hvit:     #FFFCF6;
   --hvit:           #FFFFFF;
   --sort:           #0F0F0F;
 
-  /* ---------- Merkevarefarger: ny palett (2026), også tillatt ---------- */
-  /* Brukes ikke i plakaten i dag, men kan brukes i nye elementer. */
+  /* ---------- Merkevarefarger: DNT-profilen (Brand Book 2.0) ---------- */
+  /* Profilen gjelder. Sesongfargene i merkelappen hentes herfra. */
   --ny-dnt-rod:     #D6001C;
   --ny-lys-rod:     #FFC8C3;
   --ny-lys-gronn:   #EDF2E4;
@@ -158,7 +161,7 @@
   --nett-kort:  #FBF7EF;  /* kortbakgrunn (hyttebestilling) */
   --nett-kant:  #E8D7B5;  /* tan hairline-kant og footer (hyttebestilling) */
   --chip-gronn: #DCF3E0;  /* «DNTs tilbud»-chip (ca.-verdi) */
-  --rod-hover:  #B52418;  /* primærknapp hover, avledet av DNT Rød */
+  --rod-hover:  #B40018;  /* primærknapp hover, DNT Rød 16 % mørkere */
 
   /* ---------- Turposten ---------- */
   /* Plakaten eksporteres med html2canvas 1.4.1, som ikke forstår color-mix().

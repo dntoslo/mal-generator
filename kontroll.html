@@ -49,7 +49,7 @@
 <main class="kt-side">
   <header class="kt-topp">
     <h1 class="kt-tittel">Kontroll av alle maler</h1>
-    <p class="kt-tekst">Siden laster verktøyet i en skjult ramme og trykker seg gjennom avsendere, maler, nivåer, signaturer, oppsett og formater med eksempelinnholdet. Tilfeldige bildevalg og dagens dato er låst (16. oktober 2026), så samme kode gir samme bilder hver gang. Hver plakat får et fingeravtrykk. Lagre en referanse før du endrer koden, og kjør siden igjen etterpå: alt som er endret, blir merket. Det du har lagret i selve verktøyet, blir ikke rørt.</p>
+    <p class="kt-tekst">Siden laster verktøyet i en skjult ramme og trykker seg gjennom avsendere, maler, nivåer, signaturer og formater med eksempelinnholdet. Tilfeldige bildevalg og dagens dato er låst (16. oktober 2026), så samme kode gir samme bilder hver gang. Hver plakat får et fingeravtrykk. Lagre en referanse før du endrer koden, og kjør siden igjen etterpå: alt som er endret, blir merket. Det du har lagret i selve verktøyet, blir ikke rørt.</p>
   </header>
 
   <div class="kt-verktoy">
@@ -210,37 +210,31 @@
     }
   }
 
-  async function kalender(doc, gruppe, mal, tekster) {
+  async function kalender(doc, gruppe, mal) {
     velg(doc, "mal", mal);
-    for (var t = 0; t < tekster.length; t++) {
-      velg(doc, "tekst", tekster[t]);
-      var tn = tekster.length > 1 ? (tekster[t] === "stor" ? ", stor tekst" : ", normal tekst") : "";
-      for (var f = 0; f < FORMAT.length; f++) {
-        velg(doc, "format", FORMAT[f][0]);
-        velg(doc, "oppsett", "topp"); await ta(doc, gruppe, "Bilde øverst, " + FORMAT[f][1] + tn);
-        velg(doc, "oppsett", "bakgrunn"); await ta(doc, gruppe, "Stort bilde, " + FORMAT[f][1] + tn);
-      }
-      velg(doc, "format", "karusell");
-      // Verktøyet husker siden som sist ble vist, så vi blar tilbake til forsiden først.
-      for (var b = 0; b < 6; b++) {
-        var forrige = doc.getElementById("karusell-forrige");
-        if (!forrige || forrige.disabled) break;
-        forrige.click();
-      }
-      for (var side = 1; side <= 6; side++) {
-        await ta(doc, gruppe, "Karusell side " + side + tn);
-        var neste = doc.getElementById("karusell-neste");
-        if (!neste || neste.disabled) break;
-        neste.click();
-      }
+    for (var f = 0; f < FORMAT.length; f++) {
+      velg(doc, "format", FORMAT[f][0]);
+      await ta(doc, gruppe, FORMAT[f][1]);
+    }
+    velg(doc, "format", "karusell");
+    // Verktøyet husker siden som sist ble vist, så vi blar tilbake til forsiden først.
+    for (var b = 0; b < 6; b++) {
+      var forrige = doc.getElementById("karusell-forrige");
+      if (!forrige || forrige.disabled) break;
+      forrige.click();
+    }
+    for (var side = 1; side <= 6; side++) {
+      await ta(doc, gruppe, "Karusell side " + side);
+      var neste = doc.getElementById("karusell-neste");
+      if (!neste || neste.disabled) break;
+      neste.click();
     }
     velg(doc, "format", "feed");
   }
 
   async function turlag(doc) {
     var g = "Turlag";
-    await kalender(doc, g + ", turkalender", "turkalender", ["normal", "stor"]);
-    velg(doc, "tekst", "normal");
+    await kalender(doc, g + ", turkalender", "turkalender");
     velg(doc, "mal", "arrangement");
     var typer = [["arrangement", "Tur"], ["kurs", "Kurs"], ["dugnad", "Dugnad"]];
     for (var i = 0; i < typer.length; i++) {
@@ -285,10 +279,10 @@
       for (var s = 0; s < 3; s++) { velg(doc, "signatur", "abc"[s]); await ta(doc, g + ", postkort", ["Stor", "Stempel", "Med kant"][s] + ", " + FORMAT[f][1]); }
     }
     velg(doc, "format", "feed");
-    await kalender(doc, g + ", program", "program", ["normal"]);
+    await kalender(doc, g + ", program", "program");
   }
 
-  // Turlisten med 6 turer, maks i «Bilde øverst» i innlegg, med lange turmål.
+  // Turlisten med 6 turer på fem dager, med lange turmål. Seks dager er det meste som får plass i ett bilde.
   function mangeTurer() {
     var tur = function (dag, dato, tid, tittel, sted) { return { dag: dag, dato: dato, tid: tid, tittel: tittel, sted: sted, turleder: "", varighet: "", grad: "", pamelding: false }; };
     return [
@@ -325,9 +319,7 @@
 
       settStatus("Laster verktøyet med 6 turer …");
       doc = await lastVerktoy({ avsender: "turlag", turlag: "DNT Bærum", mal: "turkalender", turer: mangeTurer() });
-      velg(doc, "format", "feed");
-      velg(doc, "oppsett", "topp"); await ta(doc, "Turlag, 6 turer", "Bilde øverst, Innlegg");
-      velg(doc, "oppsett", "bakgrunn"); await ta(doc, "Turlag, 6 turer", "Stort bilde, Innlegg");
+      velg(doc, "format", "feed"); await ta(doc, "Turlag, 6 turer", "Innlegg");
       velg(doc, "format", "karusell"); await ta(doc, "Turlag, 6 turer", "Karusell side 1");
       doc.getElementById("karusell-neste").click(); await ta(doc, "Turlag, 6 turer", "Karusell side 2");
 

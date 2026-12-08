@@ -1,8 +1,8 @@
 /* Hendelser i skjemaet og forhåndsvisningen. */
 import { brukEksempelbilder } from "./bilder.js";
 import { lagreEllerDel, lastNed, visFeil } from "./eksport.js";
-import { apneBildet, arkApent, bredSkjerm, el, lukkBildet, oppdaterMini, sist, skalerForhandsvisning } from "./forhandsvisning.js";
-import { $, $$, listeNokkel, maksTurer, valgtHytte } from "./hjelpere.js";
+import { apneBildet, arkApent, bredSkjerm, el, lukkBildet, oppdaterMini, settUtsnittModus, sist, skalerForhandsvisning, utsnittApent } from "./forhandsvisning.js";
+import { $, $$, finnHytte, iArtifact, listeNokkel, maksTurer, valgtHytte } from "./hjelpere.js";
 import { tomLagring } from "./lagring.js";
 import { oppdater, oppdaterSnart, render } from "./render.js";
 import { renderTurliste, settApenTur } from "./skjema.js";
@@ -25,6 +25,53 @@ function kopier(tekst, knapp, ferdigTekst, vanligTekst, reserve) {
     reserve.select();
     try { document.execCommand("copy"); ferdig(); } catch (e) { /* brukeren kan kopiere manuelt */ }
   }
+}
+
+// Dra i bildet mens «Juster utsnitt» er åpent. Bevegelsen regnes om til prosent av det som
+// stikker utenfor fotoflaten, som i bakgrunn(), så bildet følger fingeren. Størrelsen og
+// posisjonen leses fra fotoet slik det står nå. En akse uten noe utenfor flaten røres ikke,
+// og følger fortsatt fokuspunktet hvis brukeren zoomer inn etterpå.
+function kobleDra() {
+  var dra = null;
+  var klem = function (v) { return Math.round(Math.max(0, Math.min(100, v)) * 100) / 100; };
+  el.ramme.addEventListener("pointerdown", function (e) {
+    if (!utsnittApent() || state.laster || (e.pointerType === "mouse" && e.button !== 0)) return;
+    var foto = $("[data-foto]", el.plakat);
+    if (!foto) return;
+    var cs = getComputedStyle(foto);
+    var str = cs.backgroundSize.split(/\s+/).map(parseFloat), pos = cs.backgroundPosition.split(/\s+/).map(parseFloat);
+    // Før bildet er målt, står størrelsen som «cover», og da er det ikke noe å regne med.
+    if (!(str[0] > 0) || !(str[1] > 0)) return;
+    var ox = str[0] - foto.offsetWidth, oy = str[1] - foto.offsetHeight;
+    dra = {
+      id: e.pointerId, x0: e.clientX, y0: e.clientY,
+      // Forhåndsvisningen er skalert ned, så én piksel på skjermen er flere i bildet.
+      skala: el.ramme.getBoundingClientRect().width / el.plakat.offsetWidth,
+      ox: ox, oy: oy,
+      x: ox > 1 ? -(pos[0] || 0) / ox * 100 : null,
+      y: oy > 1 ? -(pos[1] || 0) / oy * 100 : null
+    };
+    // Bevegelsen følges også utenfor bildet. Kan ikke pekeren holdes, følges den inne i bildet.
+    try { el.ramme.setPointerCapture(e.pointerId); } catch (feil) { /* ikke støttet */ }
+    el.ramme.classList.add("drar");
+    el.draHint.hidden = true;
+    e.preventDefault();
+  });
+  el.ramme.addEventListener("pointermove", function (e) {
+    if (!dra || e.pointerId !== dra.id) return;
+    var u = Object.assign({}, state.utsnitt);
+    var denne = u[state.format] = Object.assign({}, u[state.format]);
+    if (dra.x != null) denne.x = klem(dra.x - (e.clientX - dra.x0) / dra.skala / dra.ox * 100);
+    if (dra.y != null) denne.y = klem(dra.y - (e.clientY - dra.y0) / dra.skala / dra.oy * 100);
+    oppdaterSnart({ utsnitt: u });
+  });
+  var slipp = function (e) {
+    if (!dra || e.pointerId !== dra.id) return;
+    dra = null;
+    el.ramme.classList.remove("drar");
+  };
+  el.ramme.addEventListener("pointerup", slipp);
+  el.ramme.addEventListener("pointercancel", slipp);
 }
 
 export function kobleHendelser() {
@@ -60,13 +107,21 @@ export function kobleHendelser() {
 
   // Avkryssinger, med feltet i tilstanden de styrer. Sjekkes for null, så en hurtigbufret
   // index.html uten elementene ikke stopper resten av oppstarten.
-  [["#vis-logo", "visLogo"], ["#vis-merke", "visMerke"], ["#vis-band", "visBand"], ["#kort-glass", "kortGlass"], ["#vis-turbo", "visTurbo"]]
+  [["#vis-merke", "visMerke"], ["#vis-band", "visBand"], ["#vis-turbo", "visTurbo"]]
     .forEach(function (par) {
       var boks = $(par[0]);
       if (boks) boks.addEventListener("change", function () { var patch = {}; patch[par[1]] = boks.checked; oppdater(patch); });
     });
 
-  // Utsnitt
+  // Utsnitt. «Juster utsnitt» står under bildet og i steg 4, og i steg 4 åpner den bildet først
+  // på mobil. Gliderne står i raden som da vises under bildet.
+  el.justerUtsnitt.addEventListener("click", function () { settUtsnittModus(true); });
+  el.justerUtsnittSkjema.addEventListener("click", function () {
+    apneBildet(el.justerUtsnittSkjema);
+    settUtsnittModus(true);
+  });
+  $("#utsnitt-ferdig").addEventListener("click", function () { settUtsnittModus(false); });
+  kobleDra();
   $$("[data-utsnitt]").forEach(function (r) {
     r.addEventListener("input", function () {
       var u = Object.assign({}, state.utsnitt);
@@ -218,10 +273,25 @@ export function kobleHendelser() {
     lagreEllerDel();
   });
   if (el.lukkBildet) el.lukkBildet.addEventListener("click", lukkBildet);
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && arkApent()) lukkBildet(); });
+  // Escape lukker først utsnittet, så bildet over hele skjermen.
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (utsnittApent()) settUtsnittModus(false);
+    else if (arkApent()) lukkBildet();
+  });
 
-  $("#tom-skjema").addEventListener("click", function () {
-    if (!window.confirm("Vil du tømme skjemaet? Alle tekster nullstilles til eksempelinnholdet.")) return;
+  // I artifacten på claude.ai vises ikke confirm(). Der bekreftes tømmingen med et nytt
+  // trykk på samme knapp innen fem sekunder.
+  var tomKnapp = $("#tom-skjema"), tomTekst = tomKnapp.textContent, tomVenter = null;
+  tomKnapp.addEventListener("click", function () {
+    if (iArtifact()) {
+      if (!tomVenter) {
+        tomKnapp.textContent = "Trykk en gang til for å tømme skjemaet";
+        tomVenter = setTimeout(function () { tomVenter = null; tomKnapp.textContent = tomTekst; }, 5000);
+        return;
+      }
+      clearTimeout(tomVenter); tomVenter = null; tomKnapp.textContent = tomTekst;
+    } else if (!window.confirm("Vil du tømme skjemaet? Alle tekster nullstilles til eksempelinnholdet.")) return;
     tomLagring();
     frigjor(state.egetBilde ? state.bilde : "");
     var behold = { mal: state.mal, avsender: state.avsender, hytte: state.hytte };
@@ -231,6 +301,14 @@ export function kobleHendelser() {
     $("#bilde-fil").value = "";
     visFeil("");
     render({ turliste: true, lagre: false });
+  });
+
+  // Hyttelenken i artifacten (#leirvassbu) kan byttes mens siden er åpen.
+  window.addEventListener("hashchange", function () {
+    var h = finnHytte(window.location.hash.replace(/^#/, "").toLowerCase());
+    if (!h || (state.avsender === "hytte" && state.hytte === h.id)) return;
+    if (state.avsender !== "hytte") velgAvsender("hytte");
+    velgHytte(h.id);
   });
 
   // Blir vinduet bredt nok til to kolonner, lukkes forhåndsvisningen over hele skjermen.

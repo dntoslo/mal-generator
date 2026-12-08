@@ -4,9 +4,9 @@ import { aktivtEksempel, bakgrunn, kildeBilde } from "./bilder.js";
 import { aktivtNivaa, erKalender, erKarusell, kalenderData, synligeTurer, valgtFarge } from "./hjelpere.js";
 import { innholdFor, signaturFor } from "./innhold.js";
 import { beregnKarusell } from "./karusell.js";
-import { FORMATER, NIVAA, OPPSETT, TEKST, TITTELFONT, TITTELSPORING } from "./konstanter.js";
-import { maalBredde, maalHoyde, tilpassStorrelse, tilpassToLinjer } from "./maaling.js";
-import { malPlakatInnhold, malRad } from "./maler.js";
+import { FAKTA_MAKS, FORMATER, TEKST, TITTELFONT, TITTELSPORING } from "./konstanter.js";
+import { maalBredde, maaleElement, maalHoyde, tilpassStorrelse, tilpassToLinjer } from "./maaling.js";
+import { malDager, malHeroTekst, malPlakatFakta, malPlakatInnhold, malStempel } from "./maler.js";
 import { state } from "./tilstand.js";
 
 // Det røde båndet nederst er valgfritt. Høyden 88 px finnes bare her og som --band-h i CSS
@@ -23,14 +23,14 @@ export function tittelPaaFoto(tekst, bredde, maksPx, minPx) {
 
 // Merkelapp-variablene, felles for enkeltmalene og karusellens forside. Instagram legger
 // knapper over toppen og bunnen av en historie, derfor mer luft der.
-export function merkelappVars(story, band, k, tittelPx) {
+export function merkelappVars(story, band, tittelPx) {
   var farge = valgtFarge();
   return {
-    "--a-merke-size": Math.round(26 * k) + "px",
+    "--a-merke-size": "26px",
     "--merke-bg": farge.bg, "--merke-fg": farge.fg,
     "--m-tittel-size": tittelPx + "px",
-    "--m-under-size": Math.round(36 * k) + "px",
-    "--m-fakta-size": Math.round(34 * k) + "px",
+    "--m-under-size": "36px",
+    "--m-fakta-size": "34px",
     "--m-topp": (story ? 210 : 56) + "px",
     "--m-bunn": ((story ? 340 : 76) + band) + "px",
     "--m-innhold-topp": (story ? 230 : 72) + "px",
@@ -43,6 +43,29 @@ export function beregn() {
   return erKalender(state.mal) ? beregnTurkalender() : beregnEnkelt();
 }
 
+// Fakta med ikon i Plakat står i to kolonner. En verdi som trenger mer enn to linjer i en kolonne,
+// får hele bredden, og det samme får en som ellers blir stående alene i raden. Linjene telles i
+// måleelementet, der alle først står i hver sin kolonne. Det krever lastede fonter, og plakaten
+// rendres på nytt når de er klare.
+function plakatFakta(fakta, vars, verdiPx) {
+  var ut = fakta.slice(0, FAKTA_MAKS.plakat).map(function (f) { return Object.assign({}, f, { bred: false }); });
+  if (!ut.length) return ut;
+  var maal = maaleElement(vars);
+  maal.innerHTML = '<div class="a-innhold">' + malPlakatFakta({ fakta: ut }) + '</div>';
+  var toLinjer = 2 * verdiPx * 1.2;   // linjehøyden er 1,2 i .a-fakta__rad
+  Array.prototype.forEach.call(maal.querySelectorAll(".a-fakta__rad"), function (rad, i) {
+    ut[i].bred = rad.lastElementChild.offsetHeight > toLinjer + 1;
+  });
+  var alene = null;   // den som står alene i venstre kolonne så langt
+  ut.forEach(function (f) {
+    if (f.bred) { if (alene) alene.bred = true; alene = null; }
+    else if (alene) alene = null;
+    else alene = f;
+  });
+  if (alene) alene.bred = true;
+  return ut;
+}
+
 // Enkeltplakaten: arrangement, turtips, sesong, meny eller postkort, på tre
 // tekstnivåer (postkort, merkelapp og plakat) i innlegg og historie.
 function beregnEnkelt() {
@@ -50,8 +73,6 @@ function beregnEnkelt() {
   var nivaa = aktivtNivaa();
   var fmt = FORMATER[s.format];
   var story = s.format === "story";
-  var stor = s.tekst === "stor";
-  var k = stor ? 1.12 : 1;
   var pad = 64;
   var band = bandHoyde();
   var innhold = innholdFor(s.mal);
@@ -63,11 +84,12 @@ function beregnEnkelt() {
 
   // Datofeltet er 184 px, så hele månedsnavnet får plass i 24 px (se docs/design.md).
   var tekstBredde = fmt.bredde - 2 * pad;
-  var chip = Math.round(184 * (stor ? 1.08 : 1));
+  var chip = 184;
   var tittel, sigNavnPx = 0, cUnder = false;
   if (nivaa === "plakat") {
-    // Datofeltet står ved siden av tittelen, så bredden er mindre. Uten datofelt får tittelen hele bredden.
-    var tittelBredde = innhold.dato ? tekstBredde - chip - 36 : tekstBredde;
+    // Datofeltet står ved siden av tittelen, så bredden er mindre. Med merkelapp er det ikke noe
+    // datofelt (malArrTopp()), og tittelen får hele bredden.
+    var tittelBredde = innhold.dato && !innhold.merke ? tekstBredde - chip - 36 : tekstBredde;
     tittel = tilpassStorrelse(innhold.tittel, TITTELFONT, TITTELSPORING, tittelBredde, 104, 60);
   } else if (nivaa === "merkelapp") {
     tittel = tittelPaaFoto(innhold.tittel, fmt.bredde, 112, 64);
@@ -90,20 +112,19 @@ function beregnEnkelt() {
     sigNavnPx = tittel.px;
   }
 
-  var vars = Object.assign(merkelappVars(story, band, k, tittel.px), {
+  var verdiPx = 30;
+  var vars = Object.assign(merkelappVars(story, band, tittel.px), {
     "--bredde": fmt.bredde + "px", "--hoyde": fmt.hoyde + "px",
     "--a-pad": pad + "px", "--a-chip": chip + "px",
     // Luft over og under innholdet i Plakat. Historie har mer nederst, der Instagram legger knapper.
     "--a-innhold-topp": "56px", "--a-innhold-bunn": (story ? 340 : 72) + "px",
-    "--a-dag-size": Math.round(24 * k) + "px",
-    "--a-dato-size": Math.round(70 * k) + "px",
-    "--a-maaned-size": Math.round(24 * k) + "px",
+    "--a-dag-size": "24px",
+    "--a-dato-size": "70px",
+    "--a-maaned-size": "24px",
     "--a-tittel-size": tittel.px + "px",
-    "--a-under-size": Math.round(34 * k) + "px",
-    // Etikettene var 22 px til 16. oktober 2026, under grensen på 24 px.
-    "--a-etikett-size": Math.round(24 * k) + "px",
-    "--a-verdi-size": Math.round(30 * k) + "px",
-    "--a-tekst-size": Math.round(30 * k) + "px",
+    "--a-under-size": "34px",
+    "--a-verdi-size": verdiPx + "px",
+    "--a-tekst-size": "30px",
     "--s-navn-size": sigNavnPx + "px",
     "--s-bunn": ((story ? 340 : 72) + band) + "px",
     "--s-bunn-b": ((story ? 300 : 56) + band) + "px",
@@ -116,8 +137,9 @@ function beregnEnkelt() {
   // under 540 px i innlegg og 840 i historie (før var det fast 620 og 1080). Da får også det
   // lengste turforslaget fra UT.no plass. Høyden må være kjent her, fordi utsnittet regnes ut i px.
   var fotoH = story ? 1080 : 620;
+  var fakta = nivaa === "plakat" ? plakatFakta(innhold.faktaAlle, vars, verdiPx) : [];
   if (nivaa === "plakat") {
-    var innholdH = maalHoyde(malPlakatInnhold({ innhold: innhold, info: innhold.info, tittelBryt: tittel.bryt }), vars);
+    var innholdH = maalHoyde(malPlakatInnhold({ innhold: innhold, fakta: fakta, tittelBryt: tittel.bryt }), vars);
     fotoH = Math.max(story ? 840 : 540, fmt.hoyde - band - innholdH);
   }
   vars["--a-foto-h"] = fotoH + "px";
@@ -132,83 +154,89 @@ function beregnEnkelt() {
   vars["--bg-pos"] = bg.bgPos;
 
   return {
-    mal: s.mal, nivaa: nivaa, oppsett: nivaa, fmt: fmt, opp: NIVAA[nivaa], u: bg.u, stor: stor, forMange: false, synlige: [], maks: 0,
+    mal: s.mal, nivaa: nivaa, fmt: fmt, u: bg.u, forMange: false, synlige: [],
     forstorrelse: bg.forstorrelse, langside: bg.langside,
     bilde: bilde,
     eksempel: aktivtEksempel(fotoFlate[0], fotoFlate[1]),
     tittelBryt: tittel.bryt,
     cUnder: cUnder,
     innhold: innhold,
-    info: innhold.info,
+    fakta: fakta,
     sig: sig,
     vars: vars
   };
 }
 
+// Tekststørrelsene i listen for ett trinn (TEKST i konstanter.js), som CSS-variabler.
+function listeVars(trinn) {
+  var T = TEKST;
+  return {
+    "--chip": T.chip[trinn] + "px", "--dag-size": T.dag[trinn] + "px", "--dato-size": T.dato[trinn] + "px",
+    "--title-size": T.title[trinn] + "px", "--meta-size": T.meta[trinn] + "px",
+    "--detalj-size": T.detalj + "px", "--tid-size": T.tid[trinn] + "px",
+    "--rad-luft": T.luft[trinn] + "px"
+  };
+}
+
+// Turkalender og program: stempel øverst i fotoet, perioden i merkelapp og tittelen nederst,
+// og listen under fotoet (8. desember 2026).
 function beregnTurkalender() {
   var s = state;
   var fmt = FORMATER[s.format];
-  var opp = OPPSETT[s.oppsett];
   var kal = kalenderData();
   var synlige = synligeTurer();
   var n = Math.max(synlige.length, 1);
-  var stor = s.tekst === "stor";
-  var T = stor ? TEKST.stor : TEKST.normal;
-  var maks = Math.max(opp.maks[s.format] - (stor ? 1 : 0), 3);
   var harDetaljer = kal.liste.some(function (t) { return t.turleder || t.varighet || t.grad || t.pamelding; });
-  var romslig = s.format === "story";
-  var kompakt = s.oppsett !== "topp";
+  var story = s.format === "story";
+  // Trinnet er startpunktet. Får ikke listen plass, prøves et tettere trinn under.
   var trinn = n <= 4 ? 0 : (n === 5 ? 1 : (n === 6 ? 2 : 3));
   if (harDetaljer) trinn = Math.min(trinn + 1, 3);
-  if (kompakt && n > 4) trinn = Math.min(trinn + 1, 3);
-  if (romslig) trinn = Math.max(trinn - 1, 0);
+  if (story) trinn = Math.max(trinn - 1, 0);
 
   var band = bandHoyde();
-  var storrelser = {
+  var mTopp = story ? 210 : 56;
+  var farge = valgtFarge();
+  // Tittelen har hele bredden innenfor 56 px marg, men 300 px mindre når Turbo står nede til høyre.
+  var tittel = tilpassStorrelse(kal.tittel, TITTELFONT, TITTELSPORING, fmt.bredde - 112 - (s.visTurbo ? 300 : 0), 92, 56);
+  var vars = Object.assign({
     "--bredde": fmt.bredde + "px", "--hoyde": fmt.hoyde + "px",
-    "--chip": T.chip[trinn] + "px", "--chip-smal": T.chipSmal[trinn] + "px",
-    "--dag-size": T.dag[trinn] + "px", "--dato-size": T.dato[trinn] + "px", "--dato-size-smal": T.datoSmal[trinn] + "px",
-    "--title-size": T.title[trinn] + "px", "--title-size-smal": T.titleSmal[trinn] + "px",
-    "--meta-size": T.meta[trinn] + "px", "--detalj-size": T.detalj + "px", "--tid-size": T.tid[trinn] + "px",
-    "--rad-luft": T.luft[trinn] + "px",
-    "--kort-gap": [20, 16, 13, 11][trinn] + "px", "--kort-pad": "32px"
-  };
+    "--tittel-size": tittel.px + "px",
+    "--a-merke-size": "26px", "--merke-bg": farge.bg, "--merke-fg": farge.fg,
+    "--m-topp": mTopp + "px"
+  }, listeVars(trinn));
 
-  // «Bilde øverst»: radene får sin naturlige høyde med fast luft, og fotoet tar resten,
-  // men aldri mindre enn før (330 px i innlegg, 780 i historie). Med få turer blir fotoet
-  // stort, med mange blir det som før (16. oktober 2026). Høyden må være kjent her, fordi
-  // utsnittet regnes ut i px for fotoflaten (bakgrunn()).
-  var heroMin = s.format === "story" ? 780 : 330;
-  var heroH = heroMin;
-  if (s.oppsett === "topp" && synlige.length) {
-    var raderH = maalHoyde('<div class="p-rader">' + synlige.map(malRad).join("") + "</div>", storrelser);
-    heroH = Math.max(heroMin, fmt.hoyde - band - raderH);
+  // Fotoet er aldri lavere enn stempelet, 24 px luft, merkelapp og tittel og 44 px under
+  // trenger, og aldri lavere enn 390 px i innlegg og 640 i historie. Høydene måles, fordi
+  // tittelen kan gå over to linjer og stempelet er høyere med høyde og område under navnet.
+  var stempelH = maalHoyde(malStempel(), vars);
+  var tekstH = maalHoyde(malHeroTekst(kal, tittel.bryt), vars);
+  var heroMin = Math.max(story ? 640 : 390, mTopp + (stempelH ? stempelH + 24 : 0) + tekstH + 44);
+  // Listen har sin naturlige høyde, og fotoet tar resten. Høyden må være kjent her, fordi
+  // utsnittet regnes ut i px for fotoflaten (bakgrunn()). Får ikke listen plass, prøves et
+  // tettere trinn. Får den ikke plass på det tetteste heller, er det for mye til ett bilde.
+  var plass = fmt.hoyde - band - heroMin, listeH = 0;
+  while (synlige.length) {
+    listeH = maalHoyde(malDager(synlige), vars);
+    if (listeH <= plass || trinn === 3) break;
+    trinn += 1;
+    Object.assign(vars, listeVars(trinn));
   }
+  var heroH = Math.max(heroMin, fmt.hoyde - band - listeH);
 
-  var fotoFlate = s.oppsett === "topp" ? [fmt.bredde, heroH] : [fmt.bredde, fmt.hoyde];
-  var u = s.utsnitt[s.format];
-  var bilde = kildeBilde(fotoFlate[0], fotoFlate[1]);
-  var bg = bakgrunn(bilde, fotoFlate[0], fotoFlate[1], u);
-
-  // Tittel og overlinje skal helst stå på én linje. 170 px er reservert til
-  // logoen uansett om den vises, så layouten ikke hopper.
-  var SOCIAL_EXT = '500 {px}px "ABC Social Extended"';
-  var tittelHero = tilpassStorrelse(kal.tittel, TITTELFONT, TITTELSPORING, fmt.bredde - 56 - 170, 92, 56);
-  var overlinje = tilpassStorrelse([(kal.navn || "").toUpperCase(), kal.periode].filter(Boolean).join("    "), SOCIAL_EXT, 0.18, fmt.bredde - 56 - 170, 24, 18);
+  var bilde = kildeBilde(fmt.bredde, heroH);
+  var bg = bakgrunn(bilde, fmt.bredde, heroH, s.utsnitt[s.format]);
 
   return {
     mal: s.mal, kal: kal,
-    fmt: fmt, opp: opp, synlige: synlige, maks: maks, stor: stor, trinn: trinn, u: bg.u,
+    fmt: fmt, synlige: synlige, trinn: trinn, u: bg.u,
     forstorrelse: bg.forstorrelse, langside: bg.langside,
-    forMange: synlige.length > maks,
+    forMange: listeH > plass,
     bilde: bilde,
-    eksempel: aktivtEksempel(fotoFlate[0], fotoFlate[1]),
-    tittelBryt: tittelHero.bryt,
-    vars: Object.assign(storrelser, {
+    eksempel: aktivtEksempel(fmt.bredde, heroH),
+    tittelBryt: tittel.bryt,
+    vars: Object.assign(vars, {
       "--hero-h": heroH + "px",
       "--bg-str": bg.bgStr, "--bg-pos": bg.bgPos,
-      "--tittel-size": tittelHero.px + "px",
-      "--overlinje-size": overlinje.px + "px",
       "--turbo-h": "200px", "--band-h": band + "px"
     })
   };
