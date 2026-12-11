@@ -90,6 +90,11 @@ input, select, button, textarea { font: inherit; }
 .panel__ingress { font-family: var(--font-body); font-weight: 400; font-size: 15px; line-height: 1.45; color: rgba(0,0,0,0.62); margin: 0; }
 .panel__tips { font-family: var(--font-body); font-weight: 400; font-size: 14px; line-height: 1.45; color: rgba(0,0,0,0.7); margin: 4px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--beige-lys); }
 .panel__tips strong { font-family: var(--font-heading); font-weight: 700; color: var(--sort); }
+/* Øverst i skjemaet: bilder til sosiale medier eller plakat til utskrift (11. desember 2026). */
+.modusvalg { display: flex; gap: 4px; margin-top: 9px; padding: 4px; border-radius: 999px; background: var(--beige-lys); }
+.modusvalg .pille { padding: 11px 6px; background: none; box-shadow: none; }
+.modusvalg .pille:hover { background: rgba(15,15,15,0.06); }
+.modusvalg .pille.aktiv { background: var(--sort); color: var(--hvit); }
 
 /* Stegene: Hvem, Hva, Innhold, Bilde og Utseende, med nummer og strek mellom */
 .steg { display: flex; flex-direction: column; gap: 14px; padding: 24px 0; border-top: 1px solid rgba(0,0,0,0.1); }
@@ -134,7 +139,7 @@ input, select, button, textarea { font: inherit; }
 
 /* Tekstnivået (8. desember 2026): tre miniatyrer tegnet med enkle flater oppå bildet som er valgt.
    Fotoet, utsnittet og merkelappens farge settes i renderSkjema(). */
-[data-gruppe="nivaa"] .kort-knapp { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 10px 6px 11px; text-align: center; font-size: 13px; line-height: 1.2; }
+[data-gruppe="nivaa"] .kort-knapp, [data-gruppe="utOppsett"] .kort-knapp { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 10px 6px 11px; text-align: center; font-size: 13px; line-height: 1.2; }
 .nivaa-mini { position: relative; display: block; width: 100%; max-width: 88px; aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; background: var(--beige-lys); box-shadow: 0 0 0 1px rgba(15,15,15,0.14); }
 .kort-knapp.aktiv .nivaa-mini { box-shadow: 0 0 0 2px var(--hvit); }
 .nivaa-mini__foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--foto-bakgrunn) center / cover no-repeat; }
@@ -147,6 +152,14 @@ input, select, button, textarea { font: inherit; }
 .nm-graa { fill: rgba(15,15,15,0.42); }
 .nm-merke { fill: var(--mini-merke, var(--dnt-rod)); }
 .nm-ring { fill: var(--hvit); stroke: rgba(15,15,15,0.2); stroke-width: 0.9; }
+/* Oppsettet i plakatene til utskrift: samme miniatyrer i A-format. Fargefeltet, merkelappen over
+   skjøten og teksten i feltet får fargene plakaten får (renderSkjema()). */
+.nivaa-mini--ark { max-width: 80px; aspect-ratio: 1080 / 1527; }
+.nivaa-mini--beige { background: var(--ark-beige); }
+.nivaa-mini__foto--ark { left: 7%; top: 53%; width: 86%; height: 41%; border-radius: 3px; }
+.nm-rod { fill: var(--dnt-rod); }
+.pin-glidere { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+.pin-glidere input { width: 100%; margin: 0; accent-color: var(--dnt-rod); }
 
 /* Merkelappens farge: fem like brede ruter med en prikk i fargen over navnet, alltid på én rad. */
 .fargevalg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
@@ -242,6 +255,8 @@ textarea.tekstfelt { line-height: 1.45; resize: vertical; }
 .formatvalg .pille::before { content: ""; flex: none; box-sizing: border-box; width: 12px; height: 15px; border: 2px solid currentColor; border-radius: 3px; }
 .formatvalg .pille[data-verdi="story"]::before { width: 10px; height: 17px; }
 .formatvalg .pille[data-verdi="karusell"]::before { margin-right: 4px; box-shadow: 4px 0 0 -2px currentColor, 8px 0 0 -4px currentColor; }
+.formatvalg .pille[data-verdi="a4"]::before { width: 11px; height: 15px; }
+.formatvalg .pille[data-verdi="a3"]::before { width: 13px; height: 18px; }
 
 .ramme { position: relative; width: 540px; max-width: 100%; overflow: hidden; border-radius: 14px; box-shadow: 0 8px 26px rgba(0,0,0,0.12); background: var(--hvit); }
 
@@ -579,3 +594,118 @@ textarea.tekstfelt { resize: vertical; line-height: 1.4; }
 .k-info__rad { display: flex; align-items: center; gap: 22px; font-family: var(--font-body); font-weight: 400; font-size: var(--k-info-size, 30px); line-height: 1.3; }
 .k-ikon { flex: none; width: 60px; height: 60px; border-radius: 999px; background: var(--beige-mork); display: flex; align-items: center; justify-content: center; }
 .k-ikon svg { width: 28px; height: 28px; display: block; }
+
+/* =========================================================
+   Plakater til utskrift (11. desember 2026): Arrangement, Åpen hytte,
+   Bli medlem og Oppslag i A-format, 1080 × 1527 px for både A4 og A3.
+   1 px er 0,194 mm på A4, så 24 px er omtrent 13 punkt.
+   To oppsett fra skisserunde 8, bygget på DNTs egne grep i Brand Book 2.0:
+   «ark» (H: teksten midtstilt på lys beige, bildet under med runde hjørner)
+   og «foto» (I: foto over hele arket). Titlene er ABC Social Extended Medium.
+   Kun px. Variabler fra JS (utskrift.js): --u-tittel-size --u-foto-h
+   --u-klistre-bg --u-klistre-size --u-klistre-bredde.
+   Margen på 72 px, luften over bildet på 62 px, plassen under bildet og
+   boksens marg og polstring står også i utskrift.js.
+   Eksportklonen arver ikke fra #plakat, så hver tekst setter font, vekt,
+   størrelse og linjehøyde selv. Det samme gjelder måleelementet (.k-maal).
+   ========================================================= */
+.u-ark { width: var(--bredde); height: var(--hoyde); position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; background: var(--ark-beige); color: var(--sort); font-family: var(--font-body); font-weight: 400; line-height: 1.2; text-align: center; }
+
+/* Avsenderen: logoen rund og uendret, midtstilt øverst, med navnet under (Daniel, 11. desember
+   2026: logoen skal aldri endres). */
+.u-avsender { flex: none; display: flex; flex-direction: column; align-items: center; }
+.u-logo { width: 104px; height: 104px; display: block; flex: none; }
+.u-avsender__navn { margin-top: 14px; font-family: var(--font-heading); font-weight: 500; font-size: 30px; letter-spacing: -0.01em; line-height: 1; white-space: nowrap; }
+.u-avsender__meta { margin-top: 10px; font-family: var(--font-body); font-weight: 400; font-size: 24px; line-height: 1; white-space: nowrap; }
+
+/* Tittelen. Fonten og sporingen må være like UT_TITTELFONT og UT_TITTELSPORING i konstanter.js. */
+.u-tittel { flex: none; max-width: 100%; font-family: var(--font-heading); font-weight: 500; font-size: var(--u-tittel-size, 122px); line-height: 1.03; letter-spacing: -0.025em; white-space: nowrap; }
+.u-tittel--bryt { white-space: normal; text-wrap: balance; }
+.u-strek { flex: none; width: 300px; height: 4px; border-radius: 2px; background: var(--dnt-rod); margin: 36px 0 32px; }
+.u-fakta { flex: none; display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+.u-dato { font-family: var(--font-heading); font-weight: 700; font-size: 46px; line-height: 1.1; letter-spacing: -0.015em; color: var(--dnt-rod); }
+.u-linje { max-width: 800px; font-family: var(--font-body); font-weight: 400; font-size: 38px; line-height: 1.25; text-wrap: balance; }
+.u-dato + .u-linje { margin-top: 12px; }
+.u-setning { max-width: 800px; margin-top: 10px; font-family: var(--font-body); font-weight: 400; font-size: 30px; line-height: 1.3; text-wrap: balance; }
+.u-hel { white-space: nowrap; }
+/* Fotografens navn er den eneste teksten under 24 px: 15 px er omtrent 8 punkt på A4. */
+.u-kred { position: absolute; left: 72px; bottom: 56px; font-family: var(--font-body); font-weight: 500; font-size: 15px; line-height: 1; color: rgba(15,15,15,0.72); }
+
+/* Stedsmerket (Tag): pille med liten spiss ned, midt på kanten av bildet eller boksen. */
+.u-tag { position: absolute; z-index: 3; left: 50%; top: -33px; transform: translateX(-50%); background: var(--hvit); color: var(--sort); border-radius: 999px; padding: 18px 34px 17px; white-space: nowrap; font-family: var(--font-heading); font-weight: 400; font-size: 32px; line-height: 1; }
+.u-tag b { font-weight: 700; }
+.u-tag__spiss { position: absolute; left: 50%; bottom: -9px; width: 22px; height: 22px; margin-left: -11px; border-radius: 3px; background: var(--hvit); transform: rotate(45deg); }
+.u-tag__tekst { position: relative; }
+.u-tag--rod, .u-tag--rod .u-tag__spiss { background: var(--dnt-rod); }
+.u-tag--rod { color: var(--hvit); }
+
+/* Klistremerket med stiplet kant. Størrelsen på teksten og bredden den kan ha, regnes ut i
+   tilpassMerke() så den står innenfor kanten. Kanten er et eget element, ikke ::before. */
+.u-klistre { position: absolute; z-index: 4; width: 280px; height: 280px; border-radius: 50%; background: var(--u-klistre-bg, var(--ny-lys-rod)); color: var(--sort); display: flex; align-items: center; justify-content: center; text-align: center; }
+.u-klistre__kant { position: absolute; left: 15px; top: 15px; right: 15px; bottom: 15px; border: 3px dashed var(--sort); border-radius: 50%; }
+.u-klistre__tekst { position: relative; max-width: var(--u-klistre-bredde, 196px); font-family: var(--font-heading); font-weight: 700; font-size: var(--u-klistre-size, 40px); line-height: 1.08; letter-spacing: -0.015em; text-wrap: balance; }
+/* Gnistene: tre streker i en rute på 64 px, hver rotert om venstre ende. Ikke SVG, se utskrift.js. */
+.u-gnist { position: absolute; right: -14px; top: -6px; width: 64px; height: 64px; display: block; }
+.u-gnist span { position: absolute; display: block; height: 4px; border-radius: 2px; background: var(--sort); transform-origin: 0 50%; }
+.u-gnist__a { left: 14px; top: 24px; width: 20px; transform: rotate(-66deg); }
+.u-gnist__b { left: 30px; top: 34px; width: 28px; transform: rotate(-45deg); }
+.u-gnist__c { left: 40px; top: 48px; width: 19px; transform: rotate(-18deg); }
+.u-klistre--bred { width: auto; height: auto; max-width: 520px; border-radius: 34px; padding: 34px 44px; }
+.u-klistre--bred .u-klistre__kant { left: 13px; top: 13px; right: 13px; bottom: 13px; border-radius: 22px; }
+.u-klistre--bred .u-klistre__tekst { max-width: none; font-size: 31px; }
+
+/* QR-koden på hvitt kort, med adressen under. Polstringen er den lyse kanten koden trenger. */
+.u-qr { flex: none; display: flex; flex-direction: column; align-items: center; background: var(--hvit); color: var(--sort); border-radius: 30px; padding: 26px 26px 20px; }
+.u-qr img { width: 236px; height: 236px; display: block; image-rendering: pixelated; }
+.u-qr__adr { margin-top: 12px; font-family: var(--font-heading); font-weight: 700; font-size: 27px; line-height: 1; }
+
+/* Punktene i oppslaget: to kolonner med røde tall. --tett er trinnet for lange lister. */
+.u-punkter { flex: none; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 34px 40px; }
+.u-punkt { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.u-punkt--alene { grid-column: 1 / -1; }
+.u-punkt__tall { font-family: var(--font-heading); font-weight: 700; font-size: 60px; line-height: 1; color: var(--dnt-rod); }
+.u-punkt__tekst { margin-top: 8px; max-width: 100%; font-family: var(--font-heading); font-weight: 500; font-size: 33px; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
+.u-punkter--tett { gap: 22px 40px; }
+.u-punkter--tett .u-punkt__tall { font-size: 50px; }
+.u-punkter--tett .u-punkt__tekst { margin-top: 6px; font-size: 29px; }
+
+/* «ark» (skisse H): teksten har naturlig høyde, og bildet under tar resten (beregnUtskrift()).
+   Klistremerket henger litt utenfor bildets nederste hjørne. I Bli medlem står QR-koden nede
+   til venstre i bildet med klistremerket over, så de ikke dekker motivet midt i bildet. */
+.u-topp { flex: none; width: 100%; padding: 64px 72px 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.u-topp .u-tittel { margin-top: 50px; }
+.u-bilde { flex: none; position: relative; width: 936px; height: var(--u-foto-h, 660px); margin-top: 62px; }
+.u-bilde__foto { border-radius: 40px; background-color: var(--foto-bakgrunn); }
+.u-bilde .u-klistre { right: 34px; bottom: -34px; transform: rotate(8deg); }
+.u-bilde .u-klistre--bred { right: 40px; bottom: -30px; transform: rotate(-4deg); }
+.u-bilde--qr .u-klistre { right: auto; left: 48px; bottom: 338px; transform: rotate(-8deg); }
+.u-bilde .u-qr { position: absolute; z-index: 5; left: 44px; bottom: 44px; }
+
+/* «foto» (skisse I): foto over hele arket. Skyggen følger samme cosinuskurve som de andre, se
+   «Myke skygger» i docs/design.md: 0,62 øverst til 0 ved 34 %, der logoen og navnet står, og
+   0 ved 40 % til 0,84 nederst, der teksten står. */
+.u-ark--foto { background: var(--foto-bakgrunn); color: var(--hvit); }
+.u-skygge { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(180deg, rgba(20,30,22,0.620) 0%, rgba(20,30,22,0.596) 4.25%, rgba(20,30,22,0.529) 8.5%, rgba(20,30,22,0.429) 12.75%, rgba(20,30,22,0.310) 17%, rgba(20,30,22,0.191) 21.25%, rgba(20,30,22,0.091) 25.5%, rgba(20,30,22,0.024) 29.75%, rgba(20,30,22,0.000) 34%, rgba(20,30,22,0.000) 40%, rgba(20,30,22,0.032) 47.5%, rgba(20,30,22,0.123) 55%, rgba(20,30,22,0.259) 62.5%, rgba(20,30,22,0.420) 70%, rgba(20,30,22,0.581) 77.5%, rgba(20,30,22,0.717) 85%, rgba(20,30,22,0.808) 92.5%, rgba(20,30,22,0.840) 100%); }
+.u-ark--foto .u-avsender { position: absolute; z-index: 2; left: 0; right: 0; top: 64px; }
+.u-ark--foto .u-avsender__meta { font-weight: 500; }
+.u-ark--foto > .u-klistre { right: 60px; top: 250px; transform: rotate(8deg); }
+.u-ark--foto > .u-klistre--bred { right: 56px; top: 236px; transform: rotate(4deg); }
+.u-innhold { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 0 72px 84px; display: flex; flex-direction: column; align-items: center; }
+.u-innhold .u-strek { margin: 34px 0 30px; }
+.u-innhold .u-dato { color: var(--hvit); }
+.u-innhold .u-qr { margin-top: 40px; }
+.u-ark--foto .u-kred { left: 40px; bottom: 28px; z-index: 2; color: rgba(255,255,255,0.9); }
+
+/* Kartnålen (Geopin): spissen peker på punktet. Den kan dras i forhåndsvisningen. */
+.u-pin { position: absolute; z-index: 3; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%); cursor: grab; touch-action: none; }
+.u-pin__navn { background: var(--hvit); color: var(--dnt-rod); border-radius: 999px; padding: 16px 32px 15px; white-space: nowrap; font-family: var(--font-heading); font-weight: 700; font-size: 34px; line-height: 1; }
+.u-pin__draape { position: relative; display: block; flex: none; width: 150px; height: 204px; margin-top: 14px; }
+.u-pin__draape svg { position: absolute; left: 0; top: 0; width: 150px; height: 204px; display: block; }
+.u-pin__draape img { position: absolute; left: 18px; top: 18px; width: 114px; height: 114px; display: block; }
+.ramme.drar-pin .u-pin { cursor: grabbing; }
+
+/* Oppslaget over foto: beige boks nederst (Boks med tekst), med avsenderen i rødt stedsmerke
+   på kanten og «Turen starter med T» nederst. Høyden måles i beregnUtskrift(). */
+.u-kort { position: absolute; z-index: 2; left: 56px; right: 56px; bottom: 64px; padding: 76px 52px 48px; display: flex; flex-direction: column; align-items: center; background: var(--ark-beige); color: var(--sort); border-radius: 44px; }
+.u-kort .u-strek { margin: 30px 0 34px; }
+.u-payoff { display: block; flex: none; width: auto; height: 50px; margin-top: 40px; }

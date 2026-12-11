@@ -282,6 +282,30 @@
     await kalender(doc, g + ", program", "program");
   }
 
+  // Plakatene til utskrift (11. desember 2026): fire maler i begge oppsett, «Beige ark» og «Foto
+  // over hele arket». «Ny variant» bytter fargen på klistremerket og tas med én gang per mal.
+  // For hyttene tas arrangementet og Åpen hytte også uten kartnål.
+  var UT_MALER = [["utArrangement", "Arrangement"], ["utApenHytte", "Åpen hytte"], ["utMedlem", "Bli medlem"], ["utOppslag", "Oppslag"]];
+  async function utskrift(doc, g) {
+    velg(doc, "modus", "utskrift");
+    velg(doc, "format", "a4");
+    for (var m = 0; m < UT_MALER.length; m++) {
+      velg(doc, "mal", UT_MALER[m][0]);
+      velg(doc, "utOppsett", "ark");
+      await ta(doc, g, UT_MALER[m][1] + ", beige ark");
+      doc.getElementById("ny-variant").click();
+      await ta(doc, g, UT_MALER[m][1] + ", beige ark, ny variant");
+      velg(doc, "utOppsett", "foto");
+      await ta(doc, g, UT_MALER[m][1] + ", foto over hele arket");
+      var pin = doc.getElementById("ut-pin");
+      if (pin && !doc.getElementById("ut-pin-felt").hidden && !pin.disabled) {
+        pin.click();
+        await ta(doc, g, UT_MALER[m][1] + ", foto over hele arket, uten kartnål");
+        pin.click();
+      }
+    }
+  }
+
   // Turlisten med 6 turer på fem dager, med lange turmål. Seks dager er det meste som får plass i ett bilde.
   function mangeTurer() {
     var tur = function (dag, dato, tid, tittel, sted) { return { dag: dag, dato: dato, tid: tid, tittel: tittel, sted: sted, turleder: "", varighet: "", grad: "", pamelding: false }; };
@@ -331,6 +355,14 @@
         tegnes = UTVALG.indexOf(ider[i]) >= 0;
         doc = await lastVerktoy({ avsender: "hytte", hytte: ider[i], mal: "sesong" });
         await hytte(doc, ider[i]);
+      }
+      if (!avbryt) {
+        settStatus("Plakater til utskrift …");
+        tegnes = true;
+        doc = await lastVerktoy({ avsender: "turlag", turlag: "DNT Bærum", modus: "utskrift", mal: "utArrangement", format: "a4" });
+        await utskrift(doc, "Plakat til utskrift, turlag");
+        doc = await lastVerktoy({ avsender: "hytte", hytte: "leirvassbu", modus: "utskrift", mal: "utApenHytte", format: "a4" });
+        await utskrift(doc, "Plakat til utskrift, hytte");
       }
     } catch (e) {
       console.error(e);

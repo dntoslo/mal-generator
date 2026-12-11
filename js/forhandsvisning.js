@@ -8,6 +8,7 @@ import { FORMATER } from "./konstanter.js";
 import { MALER_ARR, malKalender } from "./maler.js";
 import { vanligStatus } from "./skjema.js";
 import { state } from "./tilstand.js";
+import { malUtskrift, sjekkUtskrift } from "./utskrift.js";
 
 export var el = {};
 export function finnElementer() {
@@ -120,9 +121,24 @@ export function oppdaterMini(b) {
   el.mini.replaceChildren(boks);
 }
 
+// Under så mange punkter per tomme blir fotoet synlig uskarpt på papir, og 150 gir et skarpt
+// resultat. En plakat ses på avstand, så grensen er lavere enn for trykksaker som holdes i hånden.
+var MIN_DPI = 90, GOD_DPI = 150;
+
 // Varselet over lagreknappen når fotoet forstørres så mye at det blir mykt, både for
 // eksempelbilder og egne bilder. Anbefalt størrelse er den som gir ett bildepunkt per punkt.
+// I plakatene til utskrift regnes det i punkter per tomme på papiret, som er lavere i A3 enn i A4.
 export function opplosningTekst(b) {
+  if (b.utskrift) {
+    if (!b.forstorrelse) return "";
+    var dpi = b.fmt.bredde / b.fmt.tommer / b.forstorrelse;
+    if (dpi >= MIN_DPI) return "";
+    var start = "Bildet får bare omtrent " + Math.round(dpi) + " punkter per tomme i " + b.fmt.navn + " og kan bli uskarpt på papir. ";
+    if (b.u.z > 100) return start + "Dra zoomen ned, eller velg et bilde med høyere oppløsning.";
+    var onsket = Math.ceil(b.langside * GOD_DPI / dpi / 100) * 100;
+    return start + (state.egetBilde ? "Velg helst et bilde" : "Last opp et eget bilde") + " med minst " + onsket +
+      " px på lengste side" + (b.fmt.navn === "A3" ? ", eller skriv ut i A4." : ".");
+  }
   if (!b.forstorrelse || b.forstorrelse <= MAKS_FORSTORRELSE) return "";
   var ganger = String(Math.round(b.forstorrelse * 10) / 10).replace(".", ",");
   var tekst = "Bildet forstørres " + ganger + " ganger her og kan bli uskarpt. ";
@@ -151,9 +167,14 @@ export function renderPlakat(b) {
   p.setAttribute("data-mal", state.mal);
   p.setAttribute("data-format", state.format);
   var enkelt = !erKalender(b.mal);
-  // «topp» er listen i turkalender og program. Navnet er fra da det fantes flere oppsett.
-  p.setAttribute("data-oppsett", b.karusell ? "karusell" : (enkelt ? b.nivaa : "topp"));
-  p.innerHTML = b.karusell ? malKarusellSide(b) : (enkelt ? MALER_ARR[b.nivaa](b) : malKalender(b));
+  if (b.utskrift) {
+    p.setAttribute("data-oppsett", "utskrift");
+    p.innerHTML = malUtskrift(b);
+  } else {
+    // «topp» er listen i turkalender og program. Navnet er fra da det fantes flere oppsett.
+    p.setAttribute("data-oppsett", b.karusell ? "karusell" : (enkelt ? b.nivaa : "topp"));
+    p.innerHTML = b.karusell ? malKarusellSide(b) : (enkelt ? MALER_ARR[b.nivaa](b) : malKalender(b));
+  }
   // Bildeadressen settes direkte på elementet, ikke via CSS-variabel,
   // så data-URL-er fra egne bilder alltid overlever.
   $$("[data-foto]", p).forEach(function (f) { f.style.backgroundImage = 'url("' + String(b.bilde).replace(/"/g, "%22") + '")'; });
@@ -163,7 +184,8 @@ export function renderPlakat(b) {
   if (el.justerUtsnittSkjema) el.justerUtsnittSkjema.disabled = !foto;
   if (!foto) settUtsnittModus(false, false);
   // Plassen sjekkes før skaleringen, så advarselen er med når plassen til bildet regnes ut.
-  if (enkelt) sjekkPlass(p);
+  if (b.utskrift) visAdvarsel(sjekkUtskrift(p, b), "Teksten får ikke plass");
+  else if (enkelt) sjekkPlass(p);
   else if (!b.karusell && !b.forMange) sjekkListe(p);
   renderKarusellNav(b);
   skalerForhandsvisning(b.fmt);

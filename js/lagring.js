@@ -1,7 +1,7 @@
 /* Lagring i nettleseren: felttabellen (FELT), lagre(), hent() med flytting
    av gamle verdier, og hyttelenken (?hytte= på nettsiden, #navn i artifacten). */
-import { byttEksempeltekst, finnHytte, tillattMal, valgtHytte } from "./hjelpere.js";
-import { ARR_FELT, ARR_TYPER, FARGER, FORMATER, LAGRINGSNOKKEL, MAKS_KARUSELL, MALVALG, MENY_FELT, NIVAA, PLASSERINGER, POST_FELT, PROGRAM_FELT, SESONG_FELT, SESONG_TYPER, SIGNATURER, TIPS_FELT, TUR_FELT } from "./konstanter.js";
+import { byttEksempeltekst, finnHytte, standardMal, tillattMal, valgtHytte } from "./hjelpere.js";
+import { ARR_FELT, ARR_TYPER, FARGER, FORMATER, LAGRINGSNOKKEL, MAKS_KARUSELL, MALVALG, MENY_FELT, MODUS, NIVAA, PLASSERINGER, POST_FELT, PROGRAM_FELT, SESONG_FELT, SESONG_TYPER, SIGNATURER, TIPS_FELT, TUR_FELT, UT_FELT, UT_OPPSETT } from "./konstanter.js";
 import { nyTur, nyttUtsnitt, sesongPreset, state } from "./tilstand.js";
 
 // Alt som lagres i nettleseren, og hvordan en lagret verdi sjekkes i hent() før den tas i bruk.
@@ -12,6 +12,8 @@ var FELT = {};
 function leggTilFelt(type, nokler, oppslag) {
   nokler.forEach(function (k) { FELT[k] = { type: type, oppslag: oppslag || null }; });
 }
+leggTilFelt("valg", ["modus"], MODUS);
+leggTilFelt("valg", ["utOppsett"], UT_OPPSETT);
 leggTilFelt("valg", ["avsender"], { turlag: true, hytte: true });
 leggTilFelt("hytte", ["hytte"]);
 leggTilFelt("valg", ["mal"], MALVALG);
@@ -22,8 +24,8 @@ leggTilFelt("valg", ["plassering"], PLASSERINGER);
 leggTilFelt("valg", ["arrType"], ARR_TYPER);
 leggTilFelt("valg", ["sesongType"], SESONG_TYPER);
 leggTilFelt("valg", ["format"], FORMATER);
-leggTilFelt("avPaa", ["visMerke", "visBand", "visTurbo"]);
-leggTilFelt("tekst", ["tittel", "turlag", "lenke", "periode"].concat(ARR_FELT, TIPS_FELT, SESONG_FELT, MENY_FELT, POST_FELT, PROGRAM_FELT, TUR_FELT));
+leggTilFelt("avPaa", ["visMerke", "visBand", "visTurbo", "utPin"]);
+leggTilFelt("tekst", ["tittel", "turlag", "lenke", "periode"].concat(ARR_FELT, TIPS_FELT, SESONG_FELT, MENY_FELT, POST_FELT, PROGRAM_FELT, TUR_FELT, UT_FELT));
 leggTilFelt("utsnitt", ["utsnitt"]);
 leggTilFelt("liste", ["turer", "programRader"]);
 
@@ -66,6 +68,8 @@ function flyttGamle(d) {
   if (d.turlag === "Fyll inn turlag") d.turlag = "";
   // Den gamle eksempeltittelen hadde datoen i seg. Den nye regnes som eksempel, så den byttes med typen.
   if (d.sesongTittel === "Booking åpner 15. oktober") d.sesongTittel = "Booking åpner";
+  // Plakatene til utskrift fikk nye oppsett 11. desember 2026. «Foto og fargefelt» ble «Beige ark».
+  if (d.utOppsett === "felt") d.utOppsett = "ark";
   // Gamle instruksjoner i lenkefeltet gir standardlenken.
   if (d.lenke === "Fyll inn lenke til turkalender" || d.lenke === "Fyll inn nettadresse, f.eks. dnt.no/oslo") delete d.lenke;
 }
@@ -108,7 +112,7 @@ export function hent() {
     else if (f.type === "liste") { if (Array.isArray(v)) state[k] = v.slice(0, MAKS_KARUSELL).map(hentTur); }
     else if (gyldig(f, v)) state[k] = v;
   });
-  if (!tillattMal(state.mal, state.avsender)) state.mal = state.avsender === "hytte" ? "sesong" : "turkalender";
+  if (!tillattMal(state.mal, state.avsender)) state.mal = standardMal(state.avsender, state.modus);
 }
 
 export function tomLagring() {
@@ -129,6 +133,6 @@ export function lesLenke() {
   Object.assign(state, { avsender: "hytte", hytte: h.id });
   Object.assign(state, byttEksempeltekst(sesongPreset(state.sesongType, forrige), sesongPreset(state.sesongType, h)));
   // Den vanligste posten fra hyttene er sesong og booking, så lenken starter der.
-  if (!tillattMal(state.mal, "hytte")) state.mal = "sesong";
+  if (!tillattMal(state.mal, "hytte")) state.mal = standardMal("hytte", state.modus);
   return true;
 }

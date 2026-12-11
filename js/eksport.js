@@ -4,6 +4,8 @@ import { beregn } from "./beregn.js";
 import { bildeMal, malBilde } from "./bilder.js";
 import { el, renderPlakat } from "./forhandsvisning.js";
 import { erKalender, erKarusell, iArtifact, slug, valgtHytte } from "./hjelpere.js";
+import { UT_SKALA } from "./konstanter.js";
+import { lagPdf } from "./pdf.js";
 import { oppdater } from "./render.js";
 import { mobilDeling } from "./skjema.js";
 import { state } from "./tilstand.js";
@@ -24,20 +26,21 @@ function ventPaaBilde(src) {
   });
 }
 
-function tilBlob(canvas) {
+function tilBlob(canvas, type, kvalitet) {
+  type = type || "image/png";
   return new Promise(function (resolve, reject) {
     if (!canvas.toBlob) {
-      try { resolve(dataUrlTilBlob(canvas.toDataURL("image/png"))); } catch (e) { reject(e); }
+      try { resolve(dataUrlTilBlob(canvas.toDataURL(type, kvalitet), type)); } catch (e) { reject(e); }
       return;
     }
-    canvas.toBlob(function (blob) { blob ? resolve(blob) : reject(new Error("Kunne ikke lage bildefil")); }, "image/png");
+    canvas.toBlob(function (blob) { blob ? resolve(blob) : reject(new Error("Kunne ikke lage bildefil")); }, type, kvalitet);
   });
 }
 
-function dataUrlTilBlob(url) {
+function dataUrlTilBlob(url, type) {
   var deler = url.split(","), bin = atob(deler[1]), bytes = new Uint8Array(bin.length);
   for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Blob([bytes], { type: "image/png" });
+  return new Blob([bytes], { type: type });
 }
 
 function lastNedBlob(blob, filnavn) {
@@ -58,6 +61,8 @@ function lastNedBlob(blob, filnavn) {
 function filnavn(b) {
   var h = valgtHytte();
   var forst = h ? h.id : slug(state.turlag);
+  // Plakatene til utskrift: «plakat-leirvassbu-apen-hytte».
+  if (b.utskrift) return ["plakat", forst, slug(b.innhold.tittel)].filter(Boolean).join("-");
   if (erKalender(b.mal)) return b.mal + "-" + forst;
   var tittel = b.nivaa === "postkort" ? b.sig.navn : b.innhold.tittel;
   return b.mal + "-" + (h ? forst + "-" : "") + slug(tittel);
@@ -71,26 +76,41 @@ async function ventPaaMaal(src) {
   for (var i = 0; i < 100 && !bildeMal[src]; i++) await vent(20);
 }
 
-// Lager PNG av plakaten slik den står i forhåndsvisningen nå, fra en skjult 1:1-klone,
-// så forhåndsvisningen ikke blinker og skaleringen ikke påvirker målene.
-async function eksporterPlakat(b) {
+// Tegner plakaten slik den står i forhåndsvisningen nå, fra en skjult 1:1-klone, så
+// forhåndsvisningen ikke blinker og skaleringen ikke påvirker målene. Skalaen er 1 for bildene
+// til sosiale medier og UT_SKALA for plakatene til utskrift.
+async function tegnPlakat(b, skala, bakgrunn) {
   var klone = el.plakat.cloneNode(true);
   klone.id = "";
   klone.className = "eksport-klone";
   document.body.appendChild(klone);
   try {
     var canvas = await window.html2canvas(klone, {
-      scale: 1, useCORS: true, backgroundColor: null, logging: false,
+      scale: skala, useCORS: true, backgroundColor: bakgrunn, logging: false,
       width: b.fmt.bredde, height: b.fmt.hoyde,
       windowWidth: b.fmt.bredde, windowHeight: b.fmt.hoyde
     });
-    if (canvas.width !== b.fmt.bredde || canvas.height !== b.fmt.hoyde) {
+    if (canvas.width !== Math.round(b.fmt.bredde * skala) || canvas.height !== Math.round(b.fmt.hoyde * skala)) {
       console.warn("Uventet størrelse på eksport:", canvas.width, canvas.height);
     }
-    return await tilBlob(canvas);
+    return canvas;
   } finally {
     if (klone.parentNode) klone.parentNode.removeChild(klone);
   }
+}
+
+// PNG til sosiale medier.
+async function eksporterPlakat(b) {
+  return tilBlob(await tegnPlakat(b, 1, null));
+}
+
+// PDF med én side til utskrift. Plakaten tegnes i 2484 × 3512 px, som er 300 punkter per tomme
+// i A4 og 212 i A3, og legges som JPEG over hele siden (lagPdf() i pdf.js).
+async function eksporterPdf(b) {
+  var canvas = await tegnPlakat(b, UT_SKALA, "#ffffff");
+  var jpeg = await tilBlob(canvas, "image/jpeg", 0.92);
+  var bytes = new Uint8Array(await jpeg.arrayBuffer());
+  return lagPdf(bytes, canvas.width, canvas.height, b.fmt.pdf, b.innhold.tittel);
 }
 
 /* ---------- Lagring i artifacten på claude.ai ----------
@@ -235,14 +255,18 @@ export async function lastNed() {
 
   try {
     await document.fonts.ready;
-    await ventPaaBilde(b.bilde);
-    // Bildet må være målt, ellers står bakgrunnen med «cover» i stedet for utsnittet.
-    await ventPaaMaal(b.bilde);
+    // En side uten foto har ikke noe bilde å vente på.
+    if (b.bilde) {
+      await ventPaaBilde(b.bilde);
+      // Bildet må være målt, ellers står bakgrunnen med «cover» i stedet for utsnittet.
+      await ventPaaMaal(b.bilde);
+    }
     b = beregn();
     renderPlakat(b);
-    var blob = await eksporterPlakat(b);
-    var navn = filnavn(b) + "-" + state.format + (b.karusell ? "-" + (b.aktiv + 1) : "") + ".png";
-    var fil = mobilDeling() || iArtifact() ? new File([blob], navn, { type: "image/png" }) : null;
+    var pdf = Boolean(b.utskrift);
+    var blob = pdf ? await eksporterPdf(b) : await eksporterPlakat(b);
+    var navn = filnavn(b) + "-" + state.format + (b.karusell ? "-" + (b.aktiv + 1) : "") + (pdf ? ".pdf" : ".png");
+    var fil = mobilDeling() || iArtifact() ? new File([blob], navn, { type: pdf ? "application/pdf" : "image/png" }) : null;
     if (fil && iArtifact()) tilArtifact = [fil];
     else if (fil && kanDeleFiler([fil])) klar = [fil];
     else lastNedBlob(blob, navn);

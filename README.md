@@ -12,6 +12,8 @@ Malene:
 - **Turtips**: ett turmål med kort tekst og fakta som lengde, varighet og gradering. Hyttene får ferdige turforslag fra UT.no.
 - **Postkort**: et fint bilde med signatur og nesten ingen tekst.
 
+Fra desember 2026 lager Turposten også **plakater til utskrift**, som PDF i A4 eller A3. Velg «Plakat til utskrift» øverst i skjemaet. Det er fire plakater: Arrangement, Åpen hytte, Bli medlem (med QR-kode til dnt.no/medlem) og Oppslag (foto og nummererte punkter, f.eks. «Slik gjør vi det på hytta»). Du bytter tekst og bilde, og velger mellom beige ark med bildet under eller foto over hele arket. Det ene som skal ropes ut, kan stå i et klistremerke. Skriv ut i «Faktisk størrelse» eller 100 %.
+
 ## Slik brukes det
 
 1. Velg hvem som legger ut: turlag eller betjent hytte. Hyttene kan få sin egen lenke, f.eks. `https://dntoslo.github.io/mal-generator/?hytte=leirvassbu`, der hytta er valgt på forhånd.
@@ -34,6 +36,8 @@ js/app.js             starter verktøyet (ES-modul)
 js/konstanter.js      maler, tekststørrelser, formater, eksempelbilder
 js/tilstand.js        tilstanden og standardskjemaet med eksempeltekst
 js/lagring.js         lagring i nettleseren (felttabellen FELT)
+js/utskrift.js        plakatene til utskrift
+js/qr.js, js/pdf.js   QR-kode og PDF, skrevet for Turposten uten bibliotek
 js/*.js               resten av logikken, én modul per oppgave (se CLAUDE.md)
 js/hytter.js          de 25 betjente hyttene med fakta og eksempelbilder
 kontroll.html         tegner alle maler og sammenligner med en referanse

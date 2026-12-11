@@ -10,8 +10,10 @@ export function nyTur(dag, dato, tid, tittel, sted) {
 // x og y er null til brukeren flytter bildet selv, og da følger utsnittet bildets
 // fokuspunkt (se bakgrunn()). Zoom starter på 100 %, så hele komposisjonen er med
 // og bildet ikke forstørres mer enn flaten krever (16. oktober 2026, før 115 %).
+// Plakatene til utskrift har ett utsnitt (a4), som A3 deler (utsnittNokkel() i hjelpere.js).
 export function nyttUtsnitt() {
-  return { feed: { x: null, y: null, z: 100 }, story: { x: null, y: null, z: 100 }, karusell: { x: null, y: null, z: 100 } };
+  return { feed: { x: null, y: null, z: 100 }, story: { x: null, y: null, z: 100 }, karusell: { x: null, y: null, z: 100 },
+           a4: { x: null, y: null, z: 100 } };
 }
 
 // ISO-ukenummer, slik at «UKE 38, SEPTEMBER» stemmer med dagens dato.
@@ -87,6 +89,7 @@ function menyPreset() {
 // Det som lagres i nettleseren og nullstilles av «Tøm skjemaet».
 export function standardSkjema() {
   return Object.assign({
+    modus: "some",
     avsender: "turlag",
     hytte: "",
     mal: "turkalender",
@@ -127,6 +130,32 @@ export function standardSkjema() {
     postMeta: "",
     karusellUnder: "",
     karusellInfo: "",
+    // Plakater til utskrift (11. desember 2026). Hver plakat har faste tekstplasser: tittel, dato
+    // i rødt, én linje, én kort setning og et klistremerke med det ene som skal ropes ut.
+    // Arrangementet har også stedet. Fordelene i Bli medlem er et eksempel.
+    utOppsett: "ark",
+    utArrDato: "Søndag 5. september",
+    utArrTittel: "Kom deg ut-dagen",
+    utArrLinje: "Kl. 11 til 15",
+    utArrSted: "Liastua, Lillomarka",
+    utArrSetning: "Natursti, bål og kanopadling",
+    utArrMerke: "Gratis for alle!",
+    utHytteDato: "Søndag 14. juni",
+    utHytteTittel: "Åpen hytte",
+    utHytteLinje: "Kl. 11 til 15",
+    utHytteSetning: "Kom inn og se hvordan vi har det",
+    utHytteMerke: "Kafeen er åpen!",
+    utMedlemTittel: "Bli medlem i dag",
+    utMedlemLinje: "Billigere overnatting på hyttene og rabatt på turutstyr",
+    utMedlemMerke: "Skann og bli med!",
+    utOppTittel: "Slik gjør vi det på hytta",
+    utOppPunkter: "Betal før du reiser\nFyll vedkurven\nRydd og vask etter deg\nTa med søpla hjem",
+    utOppTakk: "Takk for at du tar vare på hytta!",
+    utFotograf: "",
+    // Kartnålen med hyttenavnet i «Foto over hele arket». Plassen er i prosent av bildet og
+    // gjelder bildet den ble satt for («for»). Den lagres ikke, fordi eksempelbildet trekkes på nytt.
+    utPin: true,
+    utPinPos: null,
     programTittel: "Påskeprogram",
     programPeriode: "PÅSKEN 2027",
     programRader: [

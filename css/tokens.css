@@ -97,9 +97,10 @@
 
 :root {
   /* ---------- Merkevarefarger: tidligere brandbook (tonerekker) ---------- */
-  /* DNT Rød følger DNT-profilen fra 8. desember 2026 (#D6001C, før #D82D20).
+  /* DNT Rød er #D82D20 (PMS 1797), som i profilhåndboken 2025, Brand Book 2.0 og
+     logoen på dnt.no. Den var #D6001C fra 8. til 11. desember 2026, etter skillen dnt-profil.
      Tonerekkene og de to mørkere beigetonene står ikke i profilen. */
-  --dnt-rod:        #D6001C;  /* DNT Rød, hovedaksent, aldri bakgrunn for mengdetekst */
+  --dnt-rod:        #D82D20;  /* DNT Rød, hovedaksent, aldri bakgrunn for mengdetekst */
   --rod-2:          #F3877F;
   --rod-3:          #F7D5D2;
   --gronn:          #71C17A;
@@ -123,7 +124,7 @@
 
   /* ---------- Merkevarefarger: DNT-profilen (Brand Book 2.0) ---------- */
   /* Profilen gjelder. Sesongfargene i merkelappen hentes herfra. */
-  --ny-dnt-rod:     #D6001C;
+  --ny-dnt-rod:     #D82D20;
   --ny-lys-rod:     #FFC8C3;
   --ny-lys-gronn:   #EDF2E4;
   --ny-mork-gronn:  #597E61;
@@ -131,6 +132,7 @@
   --ny-gul:         #FFF097;
   --ny-oransje:     #FFB674;
   --ny-beige:       #F8F2E4;
+  --ark-beige:      #FFF7E9;  /* lys beige i Brand Book 2.0, arket i plakatene til utskrift. --ny-beige er ikke avklart */
 
   /* ---------- Flatetokens ---------- */
   --bg:             var(--beige-lys);
@@ -161,7 +163,7 @@
   --nett-kort:  #FBF7EF;  /* kortbakgrunn (hyttebestilling) */
   --nett-kant:  #E8D7B5;  /* tan hairline-kant og footer (hyttebestilling) */
   --chip-gronn: #DCF3E0;  /* «DNTs tilbud»-chip (ca.-verdi) */
-  --rod-hover:  #B40018;  /* primærknapp hover, DNT Rød 16 % mørkere */
+  --rod-hover:  #B52418;  /* primærknapp hover, DNT Rød 16 % mørkere */
 
   /* ---------- Turposten ---------- */
   /* Plakaten eksporteres med html2canvas 1.4.1, som ikke forstår color-mix().

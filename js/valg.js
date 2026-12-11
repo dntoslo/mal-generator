@@ -2,8 +2,8 @@
    «Ny variant». */
 import { brukEksempelbilder } from "./bilder.js";
 import { el } from "./forhandsvisning.js";
-import { aktivtNivaa, byttEksempeltekst, erKalender, erKarusell, esc, finnHytte, iArtifact, tillattMal, valgtHytte } from "./hjelpere.js";
-import { ARTIFACT_ADRESSE, FARGER, GRAD, HYTTER, PLASSERINGER, SESONG_TYPER, SIGNATURER, TIPS_FELT } from "./konstanter.js";
+import { aktivtNivaa, byttEksempeltekst, erKalender, erKarusell, erUtskrift, esc, finnHytte, iArtifact, standardMal, tillattMal, valgtHytte } from "./hjelpere.js";
+import { ARTIFACT_ADRESSE, FARGER, GRAD, HYTTER, MODUS, PLASSERINGER, SESONG_TYPER, SIGNATURER, TIPS_FELT } from "./konstanter.js";
 import { oppdater, render } from "./render.js";
 import { sesongPreset, standardSkjema, state } from "./tilstand.js";
 
@@ -19,6 +19,20 @@ export function byggHytteliste() {
   el.hytteValg.innerHTML = '<option value="">Velg hytte</option>' + sortert.map(function (h) {
     return '<option value="' + esc(h.id) + '">' + esc(h.kortnavn + ", " + h.omrade) + '</option>';
   }).join("");
+}
+
+// Bytte mellom bilder til sosiale medier og plakat til utskrift. Hver modus husker malen og
+// formatet som sist var valgt, så lenge siden er åpen. Arrangement følger med over til plakaten
+// med samme navn. Bildet og avsenderen er de samme i begge.
+var sistIModus = {};
+export function velgModus(modus) {
+  if (!MODUS[modus] || modus === state.modus) return;
+  sistIModus[state.modus] = { mal: state.mal, format: state.format };
+  var sist = sistIModus[modus] || {};
+  var mal = sist.mal;
+  if (!mal || !tillattMal(mal, state.avsender, modus)) mal = state.mal === "utArrangement" ? "arrangement" : standardMal(state.avsender, modus);
+  Object.assign(state, { modus: modus, mal: mal, format: sist.format || MODUS[modus].format });
+  render({ turliste: true });
 }
 
 export function velgAvsender(avs) {
@@ -130,6 +144,11 @@ export function velgSesongType(type) {
 export function nyVariant() {
   var nivaa = aktivtNivaa();
   var farger = Object.keys(FARGER);
+  // Plakatene til utskrift: klistremerket bytter farge.
+  if (erUtskrift()) {
+    oppdater({ farge: farger[(farger.indexOf(state.farge) + 1) % farger.length] });
+    return;
+  }
   if (nivaa === "postkort") {
     var sig = Object.keys(SIGNATURER);
     oppdater({ signatur: sig[(sig.indexOf(state.signatur) + 1) % sig.length] });

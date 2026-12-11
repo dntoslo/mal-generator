@@ -39,8 +39,10 @@ export function bilderForSesong(hb, onsket) {
 }
 
 // Bilderollen hver mal helst vil ha (16. oktober 2026). Sesong og booking selger hytta,
-// Mat og meny viser stua og maten, og Arrangement viser folk. De andre malene tar alle.
-var MAL_ROLLE = { sesong: "oversikt", meny: "inne", arrangement: "folk" };
+// Mat og meny viser stua og maten, og Arrangement viser folk. Oppslaget til utskrift henger
+// inne på hytta og får et bilde innefra, og Åpen hytte viser hytta utenfra, så kartnålen har
+// noe å peke på (11. desember 2026). De andre malene tar alle.
+var MAL_ROLLE = { sesong: "oversikt", meny: "inne", arrangement: "folk", utOppslag: "inne", utApenHytte: "oversikt" };
 
 // Hyttebildene som passer innlegget: riktig sesong, og helst malens bilderolle.
 // Bilder innefra passer alle årstider, så Mat og meny får et bilde innefra også i påsken.
@@ -169,7 +171,7 @@ export var MAKS_FORSTORRELSE = 1.5;
 export function bakgrunn(src, boksB, boksH, u) {
   var d = malBilde(src);
   if (!d || !d.w || !d.h) {
-    return { bgStr: "cover", bgPos: "50% 50%", forstorrelse: 0,
+    return { bgStr: "cover", bgPos: "50% 50%", forstorrelse: 0, flate: null, fokus: [50, 50],
              u: { x: u.x == null ? 50 : u.x, y: u.y == null ? 50 : u.y, z: u.z } };
   }
   var dekning = Math.max(boksB / d.w, boksH / d.h) * (u.z / 100);
@@ -181,6 +183,9 @@ export function bakgrunn(src, boksB, boksH, u) {
   return {
     bgStr: Math.round(bw) + "px " + Math.round(bh) + "px", bgPos: Math.round(px) + "px " + Math.round(py) + "px",
     u: { x: Math.round(x), y: Math.round(y), z: u.z },
+    // Hvor bildet ligger i flaten, i px, og bildets fokuspunkt. Kartnålen i plakatene til utskrift
+    // står på et punkt i bildet og følger derfor utsnittet.
+    flate: { x: px, y: py, b: bw, h: bh }, fokus: f,
     // Et bilde som ikke lot seg laste (1 × 1) gir ingen varsel om oppløsning.
     forstorrelse: d.w > 1 ? dekning : 0,
     langside: Math.max(d.w, d.h)

@@ -17,7 +17,7 @@ export var TURMAPPE = "assets/img/hytter/turer/";
 export var GRAD = {
   "Enkel":    "#2E6B3E",
   "Middels":  "#316095",
-  "Krevende": "#D6001C",
+  "Krevende": "#D82D20",
   "Ekspert":  "#0F0F0F"
 };
 
@@ -42,30 +42,82 @@ export var FORMATER = {
   story:    { navn: "Historie", bredde: 1080, hoyde: 1920, tekst: "1080 × 1920 px" },
   // Karusell (15. oktober 2026) gjelder bare turkalender og program: forside, listen fordelt
   // på så mange bilder som trengs, og eventuelt «Godt å vite» til slutt. Alle i innleggsformat.
-  karusell: { navn: "Karusell", bredde: 1080, hoyde: 1350, tekst: "1080 × 1350 px per bilde" }
+  karusell: { navn: "Karusell", bredde: 1080, hoyde: 1350, tekst: "1080 × 1350 px per bilde" },
   // Liggende (1920 × 1080) ble fjernet 28. september 2026. Lagret «liggende» blir Innlegg i hent().
+  // Plakater til utskrift (11. desember 2026). A4 og A3 har samme sideforhold, så plakaten tegnes
+  // likt i begge (1080 × 1527 px), og bare siden i PDF-en er forskjellig. «pdf» er siden i punkter,
+  // «tommer» er bredden, til utregningen av punkter per tomme i opplosningTekst().
+  a4: { navn: "A4", bredde: 1080, hoyde: 1527, tekst: "A4, 210 × 297 mm", pdf: [595.28, 841.89], tommer: 8.27 },
+  a3: { navn: "A3", bredde: 1080, hoyde: 1527, tekst: "A3, 297 × 420 mm", pdf: [841.89, 1190.55], tommer: 11.69 }
+};
+
+// Det Turposten lager: bilder til sosiale medier eller plakater til utskrift. Modusen bestemmer
+// hvilke maler og formater som vises. I koden heter plakatene «utskrift» (prefiks ut og u-), fordi
+// «plakat» allerede er et tekstnivå, #plakat og renderPlakat().
+export var MODUS = {
+  some:     { format: "feed" },
+  utskrift: { format: "a4" }
 };
 
 // Malene. Turkalender er den opprinnelige, arrangement kom til 11. september 2026,
 // turtips 25. september 2026 og hyttemalene 14. oktober 2026. «avsender» sier hvem
 // som ser malen: tom betyr både turlag og hytter. Turkalender og program deler
-// beregnTurkalender(), resten deler beregnEnkelt() og MALER_ARR.
+// beregnTurkalender(), resten deler beregnEnkelt() og MALER_ARR. «modus» sier om malen er et
+// bilde til sosiale medier eller en plakat til utskrift (11. desember 2026). Plakatene tegnes av
+// beregnUtskrift() og malUtskrift() i utskrift.js.
 export var MALVALG = {
-  turkalender: { avsender: "turlag", hjelp: "Flere turer i én liste, for uka eller måneden." },
-  program:     { avsender: "hytte",  hjelp: "Flere programpunkter i én liste, f.eks. påskeprogram eller ukeprogram." },
-  sesong:      { avsender: "hytte",  hjelp: "Vi åpner, booking åpner, ledige senger, takk for sesongen eller vi søker folk." },
-  meny:        { avsender: "hytte",  hjelp: "Dagens middag, gourmethelg eller pizzakveld." },
-  arrangement: { avsender: "",       hjelp: "Ett arrangement: tur, kurs eller dugnad." },
-  turtips:     { avsender: "",       hjelp: "Tips om ett turmål, med lengde, gradering og hvordan du kommer deg dit." },
-  postkort:    { avsender: "",       hjelp: "Et fint bilde med signatur og nesten ingen tekst. Budskapet skriver du i teksten til innlegget." }
+  turkalender: { modus: "some", avsender: "turlag", hjelp: "Flere turer i én liste, for uka eller måneden." },
+  program:     { modus: "some", avsender: "hytte",  hjelp: "Flere programpunkter i én liste, f.eks. påskeprogram eller ukeprogram." },
+  sesong:      { modus: "some", avsender: "hytte",  hjelp: "Vi åpner, booking åpner, ledige senger, takk for sesongen eller vi søker folk." },
+  meny:        { modus: "some", avsender: "hytte",  hjelp: "Dagens middag, gourmethelg eller pizzakveld." },
+  arrangement: { modus: "some", avsender: "",       hjelp: "Ett arrangement: tur, kurs eller dugnad." },
+  turtips:     { modus: "some", avsender: "",       hjelp: "Tips om ett turmål, med lengde, gradering og hvordan du kommer deg dit." },
+  postkort:    { modus: "some", avsender: "",       hjelp: "Et fint bilde med signatur og nesten ingen tekst. Budskapet skriver du i teksten til innlegget." },
+  utArrangement: { modus: "utskrift", avsender: "", hjelp: "Ett arrangement, f.eks. Kom deg ut-dagen: dato, tittel, tid og sted." },
+  utApenHytte:   { modus: "utskrift", avsender: "", hjelp: "Åpen hytte, med dato og klokkeslett." },
+  utMedlem:      { modus: "utskrift", avsender: "", hjelp: "Verveplakat med QR-kode til dnt.no/medlem." },
+  utOppslag:     { modus: "utskrift", avsender: "", hjelp: "Oppslag med foto og opptil seks korte punkter, f.eks. det gjestene skal huske før de reiser." }
 };
+
+// De to oppsettene i plakatene til utskrift (skisse runde 8, 11. desember 2026, H og I). De
+// bygger på DNTs egne grep i Brand Book 2.0 og erstattet «felt» (foto og fargefelt) og det
+// første «foto» samme dag. «ark» er standard: teksten midtstilt på lys beige og bildet under med
+// avrundede hjørner, så den tåler alle bilder. «foto» har foto over hele arket med teksten rett på.
+export var UT_OPPSETT = {
+  ark:  { navn: "Beige ark", tekst: "Teksten står midtstilt på lys beige, og bildet under med avrundede hjørner. Tåler alle bilder." },
+  foto: { navn: "Foto over hele arket", tekst: "Fotoet fyller hele arket, med teksten rett på. Passer best med et stående bilde med en rolig flate nederst." }
+};
+export var UT_FELT = ["utArrDato", "utArrTittel", "utArrLinje", "utArrSted", "utArrSetning", "utArrMerke",
+                "utHytteDato", "utHytteTittel", "utHytteLinje", "utHytteSetning", "utHytteMerke",
+                "utMedlemTittel", "utMedlemLinje", "utMedlemMerke",
+                "utOppTittel", "utOppPunkter", "utOppTakk", "utFotograf"];
+// Punktene står i to kolonner, så seks fyller tre rader.
+export var UT_MAKS_PUNKTER = 6;
+// Klistremerket med stiplet kant har lyse farger fra paletten, som Brand Book 2.0 bare bruker på
+// grafiske elementer. Nøklene er de samme som i FARGER, så fargevelgeren og «Ny variant» er felles.
+export var UT_MERKEFARGER = {
+  rod: "var(--ny-lys-rod)", vinter: "var(--ny-bla)", paske: "var(--ny-gul)",
+  sommer: "var(--ny-lys-gronn)", host: "var(--ny-oransje)"
+};
+// Adressen i QR-koden på Bli medlem, og slik den står skrevet på plakaten.
+export var MEDLEM_LENKE = "https://www.dnt.no/medlem";
+export var MEDLEM_ADRESSE = "dnt.no/medlem";
+// «Turen starter med T» står nederst i den beige boksen i oppslaget over foto.
+export var PAYOFF = "assets/img/turen-starter-med-t.png";
+// Plakaten tegnes 2,3 ganger så stor til PDF: 2484 × 3512 px, som er 300 punkter per tomme i A4
+// og 212 i A3.
+export var UT_SKALA = 2.3;
+// Titlene i plakatene til utskrift er ABC Social Extended Medium, som i Brand Book 2.0 (Daniel,
+// 11. desember 2026). Innleggene har Whitman. Fonten og sporingen må være like som på .u-tittel.
+export var UT_TITTELFONT = '500 {px}px "ABC Social Extended"';
+export var UT_TITTELSPORING = -0.025;
 
 // Tittelfonten. Sporingen må være lik letter-spacing på .p-tittel, .a-tittel,
 // .m-tittel, .s-navn og .k-tittel i app.css, ellers regner tilpassStorrelse() feil bredde.
 export var TITTELFONT = '700 {px}px "Whitman"';
 export var TITTELSPORING = -0.02;
 // Snittene tilpassStorrelse() og maalBredde() måler med. Lastes før første måling i start().
-export var MAALTE_FONTER = ['700 40px "Whitman"', '500 24px "ABC Social Extended"', '500 28px "ABC Social"'];
+export var MAALTE_FONTER = ['700 40px "Whitman"', '500 24px "ABC Social Extended"', '700 24px "ABC Social Extended"', '500 28px "ABC Social"'];
 
 // Hvor mye tekst som står på bildet. Gjelder arrangement, turtips, sesong og meny.
 // Postkort-malen bruker alltid postkortnivået. Merkelapp er standard.
@@ -87,12 +139,14 @@ export var SIGNATURER = {
 };
 
 // Fargen på merkelappen. Sesongfargene er fra den nye paletten og godkjent 14. oktober 2026.
+// «lys» sier at fargen er lys nok til sort tekst, og «svak» er fargen på overlinjen når fargen
+// brukes som fargefelt i plakatene til utskrift.
 export var FARGER = {
-  rod:    { navn: "Rød",    beskrivelse: "rød",          bg: "var(--dnt-rod)",        fg: "var(--hvit)" },
-  vinter: { navn: "Vinter", beskrivelse: "vinterblå",    bg: "var(--ny-bla)",         fg: "var(--sort)" },
-  paske:  { navn: "Påske",  beskrivelse: "påskegul",     bg: "var(--ny-gul)",         fg: "var(--sort)" },
-  sommer: { navn: "Sommer", beskrivelse: "sommergrønn",  bg: "var(--ny-mork-gronn)",  fg: "var(--hvit)" },
-  host:   { navn: "Høst",   beskrivelse: "høstoransje",  bg: "var(--ny-oransje)",     fg: "var(--sort)" }
+  rod:    { navn: "Rød",    beskrivelse: "rød",          bg: "var(--dnt-rod)",        fg: "var(--hvit)", lys: false, svak: "var(--ny-lys-rod)" },
+  vinter: { navn: "Vinter", beskrivelse: "vinterblå",    bg: "var(--ny-bla)",         fg: "var(--sort)", lys: true,  svak: "rgba(15,15,15,0.72)" },
+  paske:  { navn: "Påske",  beskrivelse: "påskegul",     bg: "var(--ny-gul)",         fg: "var(--sort)", lys: true,  svak: "rgba(15,15,15,0.72)" },
+  sommer: { navn: "Sommer", beskrivelse: "sommergrønn",  bg: "var(--ny-mork-gronn)",  fg: "var(--hvit)", lys: false, svak: "var(--ny-lys-gronn)" },
+  host:   { navn: "Høst",   beskrivelse: "høstoransje",  bg: "var(--ny-oransje)",     fg: "var(--sort)", lys: true,  svak: "rgba(15,15,15,0.72)" }
 };
 
 // Plassering av teksten i Merkelapp. Byttes med «Ny variant».

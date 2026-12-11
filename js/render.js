@@ -3,8 +3,8 @@
 import { beregn } from "./beregn.js";
 import { bilderForMal, bilderForSesong, brukEksempelbilder, hytteBilder, onsketSesong } from "./bilder.js";
 import { renderPlakat } from "./forhandsvisning.js";
-import { erKalender } from "./hjelpere.js";
-import { HYTTEMAPPE, TURMAPPE } from "./konstanter.js";
+import { erKalender, erUtskrift, standardMal, tillattMal } from "./hjelpere.js";
+import { FORMATER, HYTTEMAPPE, MODUS, TURMAPPE } from "./konstanter.js";
 import { lagre } from "./lagring.js";
 import { renderSkjema } from "./skjema.js";
 import { state } from "./tilstand.js";
@@ -12,6 +12,10 @@ import { aktivTur, brukTur, hytteTurer, slippTur, turForAarstiden } from "./valg
 
 export function render(valg) {
   valg = valg || {};
+  // Malen og formatet må høre til modusen: A4 og A3 for plakater til utskrift, resten for
+  // sosiale medier. Lagrede valg som ikke passer sammen, rettes her.
+  if (!tillattMal(state.mal, state.avsender)) state.mal = standardMal(state.avsender, state.modus);
+  if (Boolean(FORMATER[state.format].pdf) !== erUtskrift()) state.format = MODUS[state.modus].format;
   // Karusell finnes bare for turkalender og program. Andre maler faller tilbake til Innlegg.
   if (state.format === "karusell" && !erKalender(state.mal)) state.format = "feed";
   // Turtips for en hytte starter med et turforslag fra UT.no som passer årstiden.

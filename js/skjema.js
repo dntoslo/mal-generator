@@ -4,9 +4,10 @@ import { hytteBilder } from "./bilder.js";
 import { el, opplosningTekst, renderBunnlinjeStatus, settTekst, visAdvarsel } from "./forhandsvisning.js";
 import { $, $$, aktivtNivaa, avsenderMeta, avsenderNavn, erKalender, iArtifact, listeNokkel, maksTurer, valgtFarge, valgtHytte } from "./hjelpere.js";
 import { innholdFor } from "./innhold.js";
-import { ARR_TYPER, FAKTA_MAKS, FARGER, MALVALG, NIVAA, PLASSERINGER, SESONG_TYPER, SIGNATURER } from "./konstanter.js";
+import { ARR_TYPER, FAKTA_MAKS, FARGER, MALVALG, NIVAA, PLASSERINGER, SESONG_TYPER, SIGNATURER, UT_MAKS_PUNKTER, UT_OPPSETT } from "./konstanter.js";
 import { byggPosttekst, fotograferFor } from "./posttekst.js";
 import { state } from "./tilstand.js";
+import { merkeFarge, oppslagPunkter } from "./utskrift.js";
 import { aktivTur, hytteLenke, hytteTurer } from "./valg.js";
 
 function settVerdi(input, verdi) {
@@ -74,6 +75,8 @@ function synlig(e) {
   var niv = e.getAttribute("data-nivaa");
   var fmt = e.getAttribute("data-format");
   var arr = e.getAttribute("data-arr-type");
+  var mod = e.getAttribute("data-modus");
+  if (mod && mod !== state.modus) return false;
   if (mal && mal.split(" ").indexOf(state.mal) < 0) return false;
   if (avs && avs !== state.avsender) return false;
   if (niv && niv.split(" ").indexOf(aktivtNivaa()) < 0) return false;
@@ -90,6 +93,9 @@ export function mobilDeling() {
 }
 
 function variantTekst(b) {
+  if (b.utskrift) {
+    return b.innhold.merke ? "Variant: " + valgtFarge().beskrivelse + " farge på klistremerket." : "";
+  }
   if (b.karusell) return "Forside: " + valgtFarge().beskrivelse + " merkelapp, " + PLASSERINGER[state.plassering] + ".";
   if (b.nivaa === "postkort") return "Signatur: " + SIGNATURER[state.signatur].navn + ". " + SIGNATURER[state.signatur].tekst;
   var f = valgtFarge().beskrivelse;
@@ -99,10 +105,13 @@ function variantTekst(b) {
 }
 
 // Prikken i hver fargeknapp får fargen merkelappen får (FARGER), så de to aldri blir ulike.
+// I plakatene til utskrift er fargen klistremerkets, som er lysere enn merkelappens.
+var prikkerFor = null;
 export function fargeprikker() {
+  prikkerFor = state.modus;
   $$('[data-gruppe="farge"] button').forEach(function (kn) {
-    var f = FARGER[kn.getAttribute("data-verdi")], prikk = $(".fargeprikk", kn);
-    if (f && prikk) prikk.style.background = f.bg;
+    var nokkel = kn.getAttribute("data-verdi"), f = FARGER[nokkel], prikk = $(".fargeprikk", kn);
+    if (f && prikk) prikk.style.background = state.modus === "utskrift" ? merkeFarge(nokkel) : f.bg;
   });
 }
 
@@ -125,13 +134,17 @@ export function renderSkjema(b, byggTurlisteNy) {
   });
 
   // Formatvalget står over bildet, utenfor skjemaet, og Karusell vises bare for turkalender og program.
-  $$(".panel [data-mal], .panel [data-avsender], .panel [data-nivaa], .panel [data-format], .panel [data-arr-type], .formatvalg [data-mal]").forEach(function (e) { e.hidden = !synlig(e); });
+  // data-modus (sosiale medier eller utskrift) står også utenfor skjemaet, men aldri i plakaten.
+  $$(".panel [data-mal], .panel [data-avsender], .panel [data-nivaa], .panel [data-format], .panel [data-arr-type], .formatvalg [data-mal], [data-modus]").forEach(function (e) { e.hidden = !synlig(e); });
+  var utskrift = Boolean(b.utskrift);
   // Valg som ikke endrer bildet, vises ikke: postkortet med lys kant (C) har verken bånd eller Turbo.
+  // Plakatene til utskrift har alltid stempel, og verken bånd eller Turbo.
   var postkort = aktivtNivaa() === "postkort";
-  if ($("#detaljer-felt")) $("#detaljer-felt").hidden = postkort && state.signatur === "c";
+  if ($("#detaljer-felt")) $("#detaljer-felt").hidden = utskrift || (postkort && state.signatur === "c");
   if ($("#mal-hjelp")) $("#mal-hjelp").textContent = MALVALG[state.mal].hjelp;
-  if ($("#nivaa-hjelp") && enkelt) $("#nivaa-hjelp").textContent = NIVAA[aktivtNivaa()].tekst;
-  // Miniatyrene i nivåvalget viser bildet som er valgt, med samme utsnitt og merkelappfarge.
+  if ($("#nivaa-hjelp") && enkelt && !utskrift) $("#nivaa-hjelp").textContent = NIVAA[aktivtNivaa()].tekst;
+  if ($("#ut-oppsett-hjelp") && utskrift) $("#ut-oppsett-hjelp").textContent = UT_OPPSETT[b.oppsett].tekst;
+  // Miniatyrene i nivåvalget og oppsettvalget viser bildet som er valgt, med samme utsnitt og farge.
   if (enkelt && b.bilde) {
     var adresse = 'url("' + String(b.bilde).replace(/"/g, "%22") + '")';
     $$("[data-mini-foto]").forEach(function (m) {
@@ -139,7 +152,37 @@ export function renderSkjema(b, byggTurlisteNy) {
       m.style.backgroundPosition = b.u.x + "% " + b.u.y + "%";
     });
     miniFoto = adresse;
-    $('[data-gruppe="nivaa"]').style.setProperty("--mini-merke", valgtFarge().bg);
+    var mf = valgtFarge();
+    $('[data-gruppe="nivaa"]').style.setProperty("--mini-merke", mf.bg);
+    var miniOppsett = $('[data-gruppe="utOppsett"]');
+    if (miniOppsett) miniOppsett.style.setProperty("--mini-merke", merkeFarge());
+  }
+  if (prikkerFor !== state.modus) fargeprikker();
+  // Plakatene til utskrift: fotografen til et eget bilde skrives inn, fordi navnet står på
+  // plakaten. Et liggende bilde over hele arket viser bare en stripe av motivet, og da sier
+  // skjemaet fra.
+  if ($("#ut-fotograf-felt")) $("#ut-fotograf-felt").hidden = !utskrift || !state.egetBilde;
+  if ($("#ut-liggende")) $("#ut-liggende").hidden = !b.liggende;
+  // Kartnålen med hyttenavnet står i «Foto over hele arket» for hyttene. Et eksempelbilde som
+  // ikke viser hytta utenfra, har ikke noe å peke på, og da er den skjult.
+  if ($("#ut-pin-felt")) {
+    var pin = utskrift ? b.pin : null;
+    $("#ut-pin-felt").hidden = !pin;
+    if (pin) {
+      settVerdi($("#ut-pin"), state.utPin);
+      $("#ut-pin").disabled = pin.skjult;
+      settTekst($("#ut-pin-hjelp"), pin.skjult ? "Dette bildet viser ikke hytta utenfra, så kartnålen er skjult."
+        : pin.vises ? "Dra kartnålen i bildet dit hytta står." : "");
+      $("#ut-pin-hjelp").hidden = !pin.skjult && !pin.vises;
+      $("#ut-pin-glidere").hidden = !pin.vises;
+      if (pin.vises) {
+        settVerdi($("#ut-pin-x"), Math.round(pin.x));
+        settVerdi($("#ut-pin-y"), Math.round(pin.y));
+      }
+    }
+  }
+  if ($("#ut-punkter-utenfor")) {
+    $("#ut-punkter-utenfor").hidden = state.mal !== "utOppslag" || oppslagPunkter().length <= UT_MAKS_PUNKTER;
   }
   if ($("#signatur-hjelp")) $("#signatur-hjelp").textContent = SIGNATURER[state.signatur].tekst;
   if ($("#arr-type-hjelp")) $("#arr-type-hjelp").textContent = ARR_TYPER[state.arrType].hjelp;
@@ -206,8 +249,23 @@ export function renderSkjema(b, byggTurlisteNy) {
   // listen og på karusellens forside (8. desember 2026).
   var nivaa = aktivtNivaa();
   var utenStempel = enkelt && nivaa !== "merkelapp" && nivaa !== "plakat";
-  if ($("#farge-felt")) $("#farge-felt").hidden = utenStempel;
+  // I plakatene til utskrift er fargen klistremerkets. Uten klistremerke er det ingen farge å velge.
+  var utFarge = utskrift && Boolean(b.innhold.merke);
+  if ($("#farge-felt")) $("#farge-felt").hidden = utskrift ? !utFarge : utenStempel;
+  if ($("#farge-sporsmal")) settTekst($("#farge-sporsmal"), utskrift ? "Farge på klistremerket" : "Farge på merkelappen");
   if ($("#vis-merke-felt")) $("#vis-merke-felt").hidden = utenStempel;
+  // Stegene nummereres etter det som vises: Utseende er skjult når det ikke er noe å velge der.
+  var stegNr = 0;
+  $$(".steg").forEach(function (steg) {
+    if (steg.id === "utseende-steg") {
+      steg.hidden = !Array.prototype.some.call(steg.children, function (e) {
+        return !e.hidden && !e.classList.contains("steg__tittel") && !e.classList.contains("panel__tips");
+      });
+    }
+    if (steg.hidden) return;
+    stegNr += 1;
+    settTekst($(".steg__nr", steg), String(stegNr));
+  });
 
   // Plakat viser opptil fire fakta med ikon. De som faller utenfor, nevnes ved navn, så ingen
   // lurer på hvor de ble av.
@@ -224,8 +282,9 @@ export function renderSkjema(b, byggTurlisteNy) {
 
   // Statuslinjen nederst på mobil. Advarsler går foran (visAdvarsel).
   var klare = state.delingsFiler ? state.delingsFiler.length : 0;
-  vanligStatus = state.laster ? (klare ? "Lagrer …" : b.karusell ? "Lager bildene …" : "Lager bildet …")
-    : klare ? (klare > 1 ? "Bildene er klare" : "Bildet er klart")
+  vanligStatus = state.laster ? (klare ? "Lagrer …" : utskrift ? "Lager plakaten …" : b.karusell ? "Lager bildene …" : "Lager bildet …")
+    : klare ? (utskrift ? "Plakaten er klar" : klare > 1 ? "Bildene er klare" : "Bildet er klart")
+    : utskrift ? b.fmt.tekst
     : b.karusell ? "Karusell, " + b.sider.length + " bilder" : b.fmt.navn + ", " + b.fmt.bredde + " × " + b.fmt.hoyde;
   if (b.karusell) {
     visAdvarsel(b.forStor ? "En dag har flere punkter enn det er plass til på ett bilde. Kort ned teksten eller fjern et punkt." : "",
@@ -246,7 +305,13 @@ export function renderSkjema(b, byggTurlisteNy) {
   el.lastNed.disabled = b.forMange || state.laster;
   var deling = mobilDeling(), artifact = iArtifact();
   var lagreOrd = artifact ? "Lagre" : "Lagre eller del";
-  if (b.karusell) {
+  if (utskrift) {
+    // Plakaten lagres som PDF med én side i A4 eller A3.
+    el.lastNed.textContent = state.laster ? (klare ? "Lagrer plakaten …" : "Lager plakaten …")
+      : klare ? lagreOrd : deling ? "Lag PDF" : "Last ned PDF";
+    el.nedlastingHjelp.textContent = klare ? ""
+      : "Plakaten lagres som PDF i " + b.fmt.tekst + ". Velg «Faktisk størrelse» eller 100 % når du skriver ut. De fleste skrivere lager en smal hvit kant rundt.";
+  } else if (b.karusell) {
     var antall = b.sider.length;
     el.lastNed.textContent = state.laster ? (klare ? "Lagrer bildene …" : "Lager bildene …")
       : klare > 1 ? lagreOrd + " de " + klare + " bildene"
@@ -262,7 +327,9 @@ export function renderSkjema(b, byggTurlisteNy) {
     el.nedlastingHjelp.textContent = klare ? "" : "Bildet lagres i " + b.fmt.tekst + " og er klart til å legges rett ut.";
   }
   el.klar.hidden = !klare;
-  if (klare && artifact) {
+  if (klare && utskrift && !artifact) {
+    el.klar.innerHTML = "<strong>Plakaten er klar.</strong> Trykk på knappen en gang til, og velg «Arkiver i Filer» eller «Skriv ut».";
+  } else if (klare && artifact) {
     el.klar.innerHTML = state.laster
       ? "<strong>" + (klare > 1 ? "Bildene er klare." : "Bildet er klart.") + "</strong> Svar ja når Claude spør om du vil lagre."
       : "<strong>" + (klare > 1 ? klare + " bilder er ikke lagret." : "Bildet er ikke lagret.") + "</strong> Trykk på knappen for å lagre.";
@@ -274,10 +341,11 @@ export function renderSkjema(b, byggTurlisteNy) {
   if (el.lastNedEtt) el.lastNedEtt.hidden = !b.karusell || state.laster;
   if (el.bunnlinjeLagre) {
     el.bunnlinjeLagre.disabled = el.lastNed.disabled;
-    settTekst(el.bunnlinjeLagre, state.laster ? (klare ? "Lagrer …" : "Lager …") : klare ? lagreOrd : deling ? "Lagre eller del" : "Last ned");
+    settTekst(el.bunnlinjeLagre, state.laster ? (klare ? "Lagrer …" : "Lager …") : klare ? lagreOrd : utskrift ? (deling ? "Lag PDF" : "Last ned PDF") : deling ? "Lagre eller del" : "Last ned");
   }
   // Leses opp for skjermlesere når varianten byttes (aria-live), derfor bare når teksten er ny.
   if ($("#variant-hjelp")) settTekst($("#variant-hjelp"), variantTekst(b));
-  if (el.posttekst) el.posttekst.value = byggPosttekst(b);
+  // Plakatene til utskrift har ingen tekst til innlegget.
+  if (el.posttekst && !utskrift) el.posttekst.value = byggPosttekst(b);
 
 }

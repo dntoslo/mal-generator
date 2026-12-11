@@ -2,12 +2,13 @@
 import { brukEksempelbilder } from "./bilder.js";
 import { lagreEllerDel, lastNed, visFeil } from "./eksport.js";
 import { apneBildet, arkApent, bredSkjerm, el, lukkBildet, oppdaterMini, settUtsnittModus, sist, skalerForhandsvisning, utsnittApent } from "./forhandsvisning.js";
-import { $, $$, finnHytte, iArtifact, listeNokkel, maksTurer, valgtHytte } from "./hjelpere.js";
+import { $, $$, finnHytte, iArtifact, listeNokkel, maksTurer, utsnittNokkel, valgtHytte } from "./hjelpere.js";
 import { tomLagring } from "./lagring.js";
 import { oppdater, oppdaterSnart, render } from "./render.js";
 import { renderTurliste, settApenTur } from "./skjema.js";
 import { nyTur, nyttUtsnitt, sesongPreset, standardSkjema, state } from "./tilstand.js";
-import { hytteLenke, nesteTur, nyVariant, velgAvsender, velgHytte, velgSesongType } from "./valg.js";
+import { pinPaaArket } from "./utskrift.js";
+import { hytteLenke, nesteTur, nyVariant, velgAvsender, velgHytte, velgModus, velgSesongType } from "./valg.js";
 
 // Frigjør objektadressen til et eget bilde som ikke lenger brukes.
 function frigjor(adresse) {
@@ -25,6 +26,48 @@ function kopier(tekst, knapp, ferdigTekst, vanligTekst, reserve) {
     reserve.select();
     try { document.execCommand("copy"); ferdig(); } catch (e) { /* brukeren kan kopiere manuelt */ }
   }
+}
+
+// Kartnålen i plakatene til utskrift dras rett i forhåndsvisningen, også på mobil. Bevegelsen
+// regnes om til prosent av arket, og pinPaaArket() gjør det om til et punkt i bildet, så nålen
+// følger utsnittet etterpå. Gliderne i skjemaet gjør det samme for tastatur og skjermleser.
+// Plakaten tegnes på nytt mens nålen dras, så pekeren holdes av rammen og ikke av nålen.
+function koblePin() {
+  var dra = null;
+  el.ramme.addEventListener("pointerdown", function (e) {
+    if (utsnittApent() || state.laster || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (!e.target.closest || !e.target.closest(".u-pin") || !sist || !sist.pin || !sist.pin.vises) return;
+    dra = {
+      id: e.pointerId, x0: e.clientX, y0: e.clientY, x: sist.pin.x, y: sist.pin.y,
+      // Forhåndsvisningen er skalert ned, så én piksel på skjermen er flere på arket.
+      skala: el.ramme.getBoundingClientRect().width / el.plakat.offsetWidth
+    };
+    try { el.ramme.setPointerCapture(e.pointerId); } catch (feil) { /* ikke støttet */ }
+    el.ramme.classList.add("drar-pin");
+    e.preventDefault();
+  });
+  el.ramme.addEventListener("pointermove", function (e) {
+    if (!dra || e.pointerId !== dra.id || !sist) return;
+    var pos = pinPaaArket(sist,
+      dra.x + (e.clientX - dra.x0) / dra.skala / sist.fmt.bredde * 100,
+      dra.y + (e.clientY - dra.y0) / dra.skala / sist.fmt.hoyde * 100);
+    if (pos) oppdaterSnart({ utPinPos: pos });
+  });
+  var slipp = function (e) {
+    if (!dra || e.pointerId !== dra.id) return;
+    dra = null;
+    el.ramme.classList.remove("drar-pin");
+  };
+  el.ramme.addEventListener("pointerup", slipp);
+  el.ramme.addEventListener("pointercancel", slipp);
+  [["#ut-pin-x", "x"], ["#ut-pin-y", "y"]].forEach(function (par) {
+    var glider = $(par[0]);
+    if (glider) glider.addEventListener("input", function () {
+      if (!sist || !sist.pin || !sist.pin.vises) return;
+      var pos = pinPaaArket(sist, par[1] === "x" ? Number(glider.value) : sist.pin.x, par[1] === "y" ? Number(glider.value) : sist.pin.y);
+      if (pos) oppdaterSnart({ utPinPos: pos });
+    });
+  });
 }
 
 // Dra i bildet mens «Juster utsnitt» er åpent. Bevegelsen regnes om til prosent av det som
@@ -60,7 +103,7 @@ function kobleDra() {
   el.ramme.addEventListener("pointermove", function (e) {
     if (!dra || e.pointerId !== dra.id) return;
     var u = Object.assign({}, state.utsnitt);
-    var denne = u[state.format] = Object.assign({}, u[state.format]);
+    var denne = u[utsnittNokkel()] = Object.assign({}, u[utsnittNokkel()]);
     if (dra.x != null) denne.x = klem(dra.x - (e.clientX - dra.x0) / dra.skala / dra.ox * 100);
     if (dra.y != null) denne.y = klem(dra.y - (e.clientY - dra.y0) / dra.skala / dra.oy * 100);
     oppdaterSnart({ utsnitt: u });
@@ -82,6 +125,7 @@ export function kobleHendelser() {
       if (!kn) return;
       var navn = gruppe.getAttribute("data-gruppe");
       var verdi = kn.getAttribute("data-verdi");
+      if (navn === "modus") return velgModus(verdi);
       if (navn === "avsender") return velgAvsender(verdi);
       if (navn === "sesongType") return velgSesongType(verdi);
       var patch = {}; patch[navn] = verdi;
@@ -107,7 +151,7 @@ export function kobleHendelser() {
 
   // Avkryssinger, med feltet i tilstanden de styrer. Sjekkes for null, så en hurtigbufret
   // index.html uten elementene ikke stopper resten av oppstarten.
-  [["#vis-merke", "visMerke"], ["#vis-band", "visBand"], ["#vis-turbo", "visTurbo"]]
+  [["#vis-merke", "visMerke"], ["#vis-band", "visBand"], ["#vis-turbo", "visTurbo"], ["#ut-pin", "utPin"]]
     .forEach(function (par) {
       var boks = $(par[0]);
       if (boks) boks.addEventListener("change", function () { var patch = {}; patch[par[1]] = boks.checked; oppdater(patch); });
@@ -122,11 +166,12 @@ export function kobleHendelser() {
   });
   $("#utsnitt-ferdig").addEventListener("click", function () { settUtsnittModus(false); });
   kobleDra();
+  koblePin();
   $$("[data-utsnitt]").forEach(function (r) {
     r.addEventListener("input", function () {
-      var u = Object.assign({}, state.utsnitt);
-      u[state.format] = Object.assign({}, u[state.format]);
-      u[state.format][r.getAttribute("data-utsnitt")] = Number(r.value);
+      var u = Object.assign({}, state.utsnitt), n = utsnittNokkel();
+      u[n] = Object.assign({}, u[n]);
+      u[n][r.getAttribute("data-utsnitt")] = Number(r.value);
       oppdaterSnart({ utsnitt: u });
     });
   });
@@ -134,7 +179,7 @@ export function kobleHendelser() {
   // Et eget bilde har ikke noe fokuspunkt og blir midtstilt.
   $("#midtstill").addEventListener("click", function () {
     var u = Object.assign({}, state.utsnitt);
-    u[state.format] = nyttUtsnitt()[state.format];
+    u[utsnittNokkel()] = nyttUtsnitt()[utsnittNokkel()];
     oppdater({ utsnitt: u });
   });
 
@@ -294,7 +339,8 @@ export function kobleHendelser() {
     } else if (!window.confirm("Vil du tømme skjemaet? Alle tekster nullstilles til eksempelinnholdet.")) return;
     tomLagring();
     frigjor(state.egetBilde ? state.bilde : "");
-    var behold = { mal: state.mal, avsender: state.avsender, hytte: state.hytte };
+    // Formatet går tilbake til modusens standard: render() retter det for plakater til utskrift.
+    var behold = { modus: state.modus, mal: state.mal, avsender: state.avsender, hytte: state.hytte };
     Object.assign(state, standardSkjema(), behold);
     var h = valgtHytte();
     Object.assign(state, sesongPreset(state.sesongType, h), brukEksempelbilder());

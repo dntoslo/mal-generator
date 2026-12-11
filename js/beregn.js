@@ -1,13 +1,14 @@
 /* beregn(): størrelser, fotoflate og CSS-variabler for plakaten som skal
    tegnes. Karusellen har sin egen i karusell.js. */
 import { aktivtEksempel, bakgrunn, kildeBilde } from "./bilder.js";
-import { aktivtNivaa, erKalender, erKarusell, kalenderData, synligeTurer, valgtFarge } from "./hjelpere.js";
+import { aktivtNivaa, erKalender, erKarusell, erUtskrift, kalenderData, synligeTurer, valgtFarge } from "./hjelpere.js";
 import { innholdFor, signaturFor } from "./innhold.js";
 import { beregnKarusell } from "./karusell.js";
 import { FAKTA_MAKS, FORMATER, TEKST, TITTELFONT, TITTELSPORING } from "./konstanter.js";
 import { maalBredde, maaleElement, maalHoyde, tilpassStorrelse, tilpassToLinjer } from "./maaling.js";
 import { malDager, malHeroTekst, malPlakatFakta, malPlakatInnhold, malStempel } from "./maler.js";
 import { state } from "./tilstand.js";
+import { beregnUtskrift } from "./utskrift.js";
 
 // Det røde båndet nederst er valgfritt. Høyden 88 px finnes bare her og som --band-h i CSS
 // (20 px polstring, 48 px logosirkel, 20 px polstring).
@@ -39,6 +40,7 @@ export function merkelappVars(story, band, tittelPx) {
 }
 
 export function beregn() {
+  if (erUtskrift()) return beregnUtskrift();
   if (erKarusell()) return beregnKarusell();
   return erKalender(state.mal) ? beregnTurkalender() : beregnEnkelt();
 }

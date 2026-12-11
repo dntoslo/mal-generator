@@ -35,17 +35,32 @@ export function erKarusell() { return state.format === "karusell" && erKalender(
 
 export function maksTurer() { return erKarusell() ? MAKS_KARUSELL : MAKS_TURER; }
 
+// Plakat til utskrift, ikke bilde til sosiale medier (11. desember 2026).
+export function erUtskrift() { return state.modus === "utskrift"; }
+
+// A3 bruker utsnittet til A4. Plakaten er lik i begge, og bare siden i PDF-en er forskjellig.
+export function utsnittNokkel() { return state.format === "a3" ? "a4" : state.format; }
+
 // Postkort-malen er alltid på postkortnivået. Turkalender og program har ikke nivå,
-// men forsiden i karusellen er bygget som Merkelapp.
+// men forsiden i karusellen er bygget som Merkelapp. Plakatene til utskrift har ikke nivå.
 export function aktivtNivaa() {
+  if (erUtskrift()) return "";
   if (state.mal === "postkort") return "postkort";
   if (erKalender(state.mal)) return erKarusell() ? "merkelapp" : "";
   return state.nivaa;
 }
 
-export function tillattMal(mal, avsender) {
-  var a = MALVALG[mal] && MALVALG[mal].avsender;
-  return !a || a === avsender;
+// Malen må høre til modusen (sosiale medier eller utskrift) og til avsenderen.
+export function tillattMal(mal, avsender, modus) {
+  var m = MALVALG[mal];
+  if (!m || m.modus !== (modus || state.modus)) return false;
+  return !m.avsender || m.avsender === avsender;
+}
+
+// Malen som velges når den forrige ikke gjelder lenger.
+export function standardMal(avsender, modus) {
+  if (modus === "utskrift") return "utArrangement";
+  return avsender === "hytte" ? "sesong" : "turkalender";
 }
 
 export function finnHytte(id) {
