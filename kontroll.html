@@ -283,26 +283,49 @@
   }
 
   // Plakatene til utskrift (11. desember 2026): fire maler i begge oppsett, «Beige ark» og «Foto
-  // over hele arket». «Ny variant» bytter fargen på klistremerket og tas med én gang per mal.
-  // For hyttene tas arrangementet og Åpen hytte også uten kartnål.
-  var UT_MALER = [["utArrangement", "Arrangement"], ["utApenHytte", "Åpen hytte"], ["utMedlem", "Bli medlem"], ["utOppslag", "Oppslag"]];
+  // over hele arket», uten og med klistremerke. «Ny variant» bytter fargen på klistremerket og
+  // tas med én gang per mal. For hyttene tas arrangementet og Åpen hytte også uten kartnål.
+  // Tredje ledd er feltet for klistremerket og teksten kontrollen skriver i det.
+  var UT_MALER = [["utArrangement", "Arrangement", ["utArrMerke", "Gratis for alle!"]], ["utApenHytte", "Åpen hytte", ["utHytteMerke", "Kafeen er åpen!"]],
+    ["utMedlem", "Bli medlem", ["utMedlemMerke", "Skann og bli med!"]], ["utOppslag", "Oppslag", null]];
+  // Skriver i et tekstfelt i skjemaet. Skriving rendres ikke med en gang (oppdaterSnart()), så vi venter.
+  async function skriv(doc, felt, verdi) {
+    var f = doc.querySelector('.tekstfelt[data-felt="' + felt + '"]');
+    if (!f) return false;
+    f.value = verdi;
+    f.dispatchEvent(new Event("input", { bubbles: true }));
+    await vent(200);
+    return true;
+  }
+
   async function utskrift(doc, g) {
     velg(doc, "modus", "utskrift");
     velg(doc, "format", "a4");
     for (var m = 0; m < UT_MALER.length; m++) {
+      var navn = UT_MALER[m][1], merke = UT_MALER[m][2];
       velg(doc, "mal", UT_MALER[m][0]);
       velg(doc, "utOppsett", "ark");
-      await ta(doc, g, UT_MALER[m][1] + ", beige ark");
-      doc.getElementById("ny-variant").click();
-      await ta(doc, g, UT_MALER[m][1] + ", beige ark, ny variant");
+      await ta(doc, g, navn + ", beige ark");
       velg(doc, "utOppsett", "foto");
-      await ta(doc, g, UT_MALER[m][1] + ", foto over hele arket");
+      await ta(doc, g, navn + ", foto over hele arket");
       var pin = doc.getElementById("ut-pin");
       if (pin && !doc.getElementById("ut-pin-felt").hidden && !pin.disabled) {
         pin.click();
-        await ta(doc, g, UT_MALER[m][1] + ", foto over hele arket, uten kartnål");
+        await ta(doc, g, navn + ", foto over hele arket, uten kartnål");
         pin.click();
       }
+      // Klistremerket er tomt som standard (14. desember 2026) og tas med egen tekst.
+      // Oppslaget har takken i klistremerket fra før.
+      var med = merke ? ", med klistremerke" : "";
+      if (merke) {
+        await skriv(doc, merke[0], merke[1]);
+        await ta(doc, g, navn + ", foto over hele arket" + med);
+      }
+      velg(doc, "utOppsett", "ark");
+      if (merke) await ta(doc, g, navn + ", beige ark" + med);
+      doc.getElementById("ny-variant").click();
+      await ta(doc, g, navn + ", beige ark" + med + ", ny variant");
+      if (merke) await skriv(doc, merke[0], "");
     }
   }
 

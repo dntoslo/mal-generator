@@ -345,6 +345,9 @@ export function renderSkjema(b, byggTurlisteNy) {
   }
   // Leses opp for skjermlesere når varianten byttes (aria-live), derfor bare når teksten er ny.
   if ($("#variant-hjelp")) settTekst($("#variant-hjelp"), variantTekst(b));
+  // I plakatene til utskrift bytter «Ny variant» bare fargen på klistremerket, så uten
+  // klistremerke har knappen ingenting å bytte.
+  if ($("#ny-variant")) $("#ny-variant").disabled = utskrift && !b.innhold.merke;
   // Plakatene til utskrift har ingen tekst til innlegget.
   if (el.posttekst && !utskrift) el.posttekst.value = byggPosttekst(b);
 
