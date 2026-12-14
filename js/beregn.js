@@ -84,15 +84,11 @@ function beregnEnkelt() {
   var cTopp = story ? 180 : 44, cBunn = 266, cLuft = story ? 200 : 0;
   var cFotoH = fmt.hoyde - cTopp - cBunn - cLuft;
 
-  // Datofeltet er 184 px, så hele månedsnavnet får plass i 24 px (se docs/design.md).
   var tekstBredde = fmt.bredde - 2 * pad;
-  var chip = 184;
   var tittel, sigNavnPx = 0, cUnder = false;
   if (nivaa === "plakat") {
-    // Datofeltet står ved siden av tittelen, så bredden er mindre. Med merkelapp er det ikke noe
-    // datofelt (malArrTopp()), og tittelen får hele bredden.
-    var tittelBredde = innhold.dato && !innhold.merke ? tekstBredde - chip - 36 : tekstBredde;
-    tittel = tilpassStorrelse(innhold.tittel, TITTELFONT, TITTELSPORING, tittelBredde, 104, 60);
+    // Tittelen har hele bredden. Datoen står på egen linje under (14. desember 2026).
+    tittel = tilpassStorrelse(innhold.tittel, TITTELFONT, TITTELSPORING, tekstBredde, 104, 60);
   } else if (nivaa === "merkelapp") {
     tittel = tittelPaaFoto(innhold.tittel, fmt.bredde, 112, 64);
   } else {
@@ -117,12 +113,9 @@ function beregnEnkelt() {
   var verdiPx = 30;
   var vars = Object.assign(merkelappVars(story, band, tittel.px), {
     "--bredde": fmt.bredde + "px", "--hoyde": fmt.hoyde + "px",
-    "--a-pad": pad + "px", "--a-chip": chip + "px",
+    "--a-pad": pad + "px",
     // Luft over og under innholdet i Plakat. Historie har mer nederst, der Instagram legger knapper.
     "--a-innhold-topp": "56px", "--a-innhold-bunn": (story ? 340 : 72) + "px",
-    "--a-dag-size": "24px",
-    "--a-dato-size": "70px",
-    "--a-maaned-size": "24px",
     "--a-tittel-size": tittel.px + "px",
     "--a-under-size": "34px",
     "--a-verdi-size": verdiPx + "px",
@@ -173,7 +166,7 @@ function beregnEnkelt() {
 function listeVars(trinn) {
   var T = TEKST;
   return {
-    "--chip": T.chip[trinn] + "px", "--dag-size": T.dag[trinn] + "px", "--dato-size": T.dato[trinn] + "px",
+    "--dag-bredde": T.dagBredde[trinn] + "px", "--dag-size": T.dag[trinn] + "px", "--dato-size": T.dato[trinn] + "px",
     "--title-size": T.title[trinn] + "px", "--meta-size": T.meta[trinn] + "px",
     "--detalj-size": T.detalj + "px", "--tid-size": T.tid[trinn] + "px",
     "--rad-luft": T.luft[trinn] + "px"

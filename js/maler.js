@@ -1,7 +1,6 @@
 /* Plakatmalene: turkalender og program (malKalender()) og enkeltmalene på tre nivåer
    (MALER_ARR). Bare html, all utregning skjer i beregn.js. */
-import { avsenderMeta, avsenderNavn, detaljerFor, esc, grupperDager, ikon } from "./hjelpere.js";
-import { underEllerDato } from "./innhold.js";
+import { avsenderMeta, avsenderNavn, datoTekst, detaljerFor, esc, grupperDager, ikon } from "./hjelpere.js";
 import { FAKTA_MAKS, GRAD, LOGO, PLASSERINGER, SIGNATURER, TURBO } from "./konstanter.js";
 import { state } from "./tilstand.js";
 
@@ -16,18 +15,20 @@ export function malDetaljer(t) {
   return html + '</div>';
 }
 
-function malDatofelt(d) {
-  return '<div class="p-chip"><div class="p-chip__dag">' + esc(d.dag) + '</div><div class="p-chip__dato">' + esc(d.dato) + '</div></div>';
+// Dagen foran punktene i listen (14. desember 2026): dagsnavnet i sort og datoen i rødt, uten boks.
+// Erstattet det hvite datofeltet med rødt dagbånd, som så ut som et kalenderikon.
+function malDagtall(d) {
+  return '<div class="p-dagtall"><span class="p-dagtall__dag">' + esc(d.dag) + '</span><span class="p-dagtall__tall">' + esc(d.dato) + '</span></div>';
 }
 
-// Listen i turkalender og program (8. desember 2026): én blokk per dag med ett datofelt, og klokkeslettet
+// Listen i turkalender og program (8. desember 2026): én blokk per dag med dagen én gang, og klokkeslettet
 // først i hvert punkt, som i karusellen. Har ingen punkter klokkeslett, faller kolonnen bort.
 // Samme html måles i beregnTurkalender(), så fotoet kan ta resten av høyden.
 export function malDager(rader) {
   var medTid = rader.some(function (t) { return (t.tid || "").trim(); });
   return '<div class="p-dager' + (state.format === "story" ? " p-dager--historie" : "") + '">' +
     grupperDager(rader).map(function (d) {
-      return '<div class="p-dag">' + malDatofelt(d) + '<div class="p-poster">' + d.poster.map(function (t) {
+      return '<div class="p-dag">' + malDagtall(d) + '<div class="p-poster">' + d.poster.map(function (t) {
         return '<div class="p-post">' +
           (medTid ? '<div class="p-post__tid">' + esc(t.tid) + '</div>' : "") +
           '<div class="p-info">' +
@@ -79,21 +80,17 @@ export function malKalender(b) {
   '</div>';
 }
 
-function malChip(d) {
-  return '<div class="a-chip">' +
-    '<div class="a-chip__dag">' + esc(d.dag) + '</div>' +
-    '<div class="a-chip__dato"><span class="a-chip__tall">' + esc(d.dato) + '</span><span class="a-chip__maaned">' + esc(d.maaned) + '</span></div>' +
-  '</div>';
-}
-
 function malMerke(tekst) {
   return tekst ? '<div class="a-merke">' + esc(tekst) + '</div>' : "";
 }
 
+// Tittel, kort rød strek og datoen i rødt, som i plakatene til utskrift (14. desember 2026).
+// Uten dato står undertittelen rett under tittelen.
 function malArrTittel(b) {
   var inn = b.innhold;
-  var under = underEllerDato(inn);
+  var dato = datoTekst(inn.dato), under = (inn.under || "").trim();
   return '<div class="a-tittel' + (b.tittelBryt ? " a-tittel--bryt" : "") + '">' + esc(inn.tittel) + '</div>' +
+    (dato ? '<div class="a-strek"></div><div class="a-dato">' + esc(dato) + '</div>' : "") +
     (under ? '<div class="a-under">' + esc(under) + '</div>' : "");
 }
 
@@ -121,16 +118,13 @@ function malMeny(b) {
   }).join("") + '</div>';
 }
 
-// Toppen av Plakat, med samme regel som Merkelapp (8. desember 2026): merkelappen står over
-// tittelen, og datoen blir undertittel når undertittelen er tom (underEllerDato()). Uten merkelapp
-// står datofeltet ved siden av tittelen. Før sto datofelt og merkelapp samtidig, og «Booking åpner»
-// hadde tre tidsangivelser som konkurrerte.
+// Toppen av Plakat: merkelappen over tittelen når det er en, og datoen på egen linje under
+// tittelen (malArrTittel()). Fra 14. desember 2026 har datoen alltid sin egen plass. Før sto den i
+// et datofelt ved siden av tittelen, eller som undertittel når merkelappen hadde plassen, og falt
+// ut av bildet når både merkelapp og undertittel var fylt ut.
 function malArrTopp(b) {
-  var inn = b.innhold;
-  if (inn.dato && !inn.merke) {
-    return '<div class="a-topp">' + malChip(inn.dato) + '<div class="a-topp__tekst">' + malArrTittel(b) + '</div></div>';
-  }
-  return '<div class="a-topp a-topp--merke">' + malMerke(inn.merke) + '<div class="a-topp__tekst">' + malArrTittel(b) + '</div></div>';
+  var merke = b.innhold.merke;
+  return '<div class="a-topp' + (merke ? " a-topp--merke" : "") + '">' + malMerke(merke) + '<div class="a-topp__tekst">' + malArrTittel(b) + '</div></div>';
 }
 
 // Innholdet under fotoet i Plakat. Samme html måles i beregnEnkelt(), så fotoet kan ta resten.
@@ -167,16 +161,17 @@ export var MALER_ARR = {
   merkelapp: function (b) {
     var pl = PLASSERINGER[state.plassering] ? state.plassering : "nede";
     var inn = b.innhold;
-    var topp = inn.merke ? malMerke(inn.merke) : (inn.dato ? malChip(inn.dato) : "");
-    var under = underEllerDato(inn);
+    // Datoen står i hvitt rett under tittelen, uten strek (14. desember 2026).
+    var dato = datoTekst(inn.dato), under = (inn.under || "").trim();
     return '<div class="m-flate">' +
       '<div class="p-foto p-foto--fyll" data-foto></div>' +
       '<div class="m-scrim m-scrim--' + (pl === "oppe" ? "oppe" : "nede") + '"></div>' +
       malStempel(pl === "oppe" ? "m-stempel--nede" : "") +
       malTurbo("p-turbo--band") +
       '<div class="m-innhold m-innhold--' + pl + (state.visTurbo ? " m-innhold--turbo" : "") + '">' +
-        topp +
+        malMerke(inn.merke) +
         '<div class="m-tittel' + (b.tittelBryt ? " m-tittel--bryt" : "") + '">' + esc(inn.tittel) + '</div>' +
+        (dato ? '<div class="m-dato">' + esc(dato) + '</div>' : "") +
         (under ? '<div class="m-under">' + esc(under) + '</div>' : "") +
         malIkonFakta(b) +
         (b.ekstra || "") +

@@ -132,7 +132,7 @@ export function synligeTurer() {
   });
 }
 
-// Punkter med samme dag og dato etter hverandre samles i én blokk med ett datofelt.
+// Punkter med samme dag og dato etter hverandre samles i én blokk med dagen én gang.
 // Brukes av listen i turkalender og program og av listesidene i karusellen.
 export function grupperDager(rader) {
   var blokker = [];

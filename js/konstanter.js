@@ -25,12 +25,13 @@ export var GRAD = {
 // bare ett sett. Hver liste har fire trinn: trinn 0 er romsligst, trinn 3 er tettest.
 // Fra 16. oktober 2026 er det man leser for å bli med, minst 30 px:
 // sted 30, turmål 34 og klokkeslett 36. 24 px i bildet blir bare ca. 8,7 px på en iPhone.
-// Dagsnavnet i datofeltet er 26 px. Datotallet er i ABC Social Extended Bold.
+// Dagsnavnet foran dagen er 26 px. Datotallet er i ABC Social Extended Bold og rødt, uten boks
+// (14. desember 2026). dagBredde er kolonnen med dagen.
 // luft er polstringen over og under hver dag i listen, se beregnTurkalender(). De mindre
 // størrelsene til kortet i «Stort bilde» gikk ut med oppsettet 8. desember 2026.
 export var TEKST = {
-  chip: [124, 118, 112, 112],
-  dag: [26, 26, 26, 26], dato: [50, 48, 46, 46],
+  dagBredde: [104, 98, 92, 92],
+  dag: [26, 26, 26, 26], dato: [64, 62, 60, 60],
   title: [38, 36, 34, 34],
   meta: [32, 30, 30, 30], detalj: 26, tid: [40, 38, 36, 36],
   luft: [30, 26, 22, 18]

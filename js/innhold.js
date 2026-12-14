@@ -110,9 +110,9 @@ export function signaturFor(inn) {
   return { over: over, navn: inn.tittel, meta: meta, metaLinjer: meta ? [meta] : [] };
 }
 
-// Undertittelen, eller datoen når merkelappen står der datofeltet ellers ville stått. Ellers
-// forsvinner f.eks. bookingdatoen fra bildet (16. oktober 2026). Gjelder alle tre nivåene fra
-// 8. desember 2026, da Plakat fikk samme regel som Merkelapp og Postkort.
-export function underEllerDato(inn) {
+// Undertittelen i postkortsignaturen, eller datoen når merkelappen står som overlinje. Ellers
+// forsvinner f.eks. bookingdatoen fra bildet (16. oktober 2026). Gjelder bare Postkort-nivået fra
+// 14. desember 2026. Merkelapp og Plakat har datoen på egen linje (malArrTittel() i maler.js).
+function underEllerDato(inn) {
   return (inn.under || "").trim() || (inn.merke ? datoTekst(inn.dato) : "");
 }

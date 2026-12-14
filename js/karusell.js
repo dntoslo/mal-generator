@@ -58,8 +58,8 @@ function malPost(t) {
 }
 
 function malBlokk(bl) {
-  return '<div class="k-blokk"><div class="k-chip"><div class="k-chip__dag">' + esc(bl.dag) + '</div>' +
-    '<div class="k-chip__dato">' + esc(bl.dato) + '</div></div>' +
+  return '<div class="k-blokk"><div class="k-dagtall"><span class="k-dagtall__dag">' + esc(bl.dag) + '</span>' +
+    '<span class="k-dagtall__tall">' + esc(bl.dato) + '</span></div>' +
     '<div class="k-poster">' + bl.poster.map(malPost).join("") + '</div></div>';
 }
 
@@ -142,8 +142,7 @@ export function beregnKarusell() {
     "--bredde": fmt.bredde + "px", "--hoyde": fmt.hoyde + "px",
     "--a-pad": "64px",
     "--k-tittel-size": listeTittel.px + "px",
-    "--k-chip": "150px",
-    "--k-dato-size": "60px",
+    "--k-dato-size": "76px",
     // Løftet 16. oktober 2026, som turlistene: sted 30, aktivitet 36, klokkeslett 34.
     "--k-tid-size": "34px",
     "--k-post-size": "36px",

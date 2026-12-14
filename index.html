@@ -25,8 +25,8 @@
 <link rel="preload" href="assets/fonts/ABCSocialExtended-Bold.otf" as="font" type="font/otf" crossorigin>
 <!-- Versjonsnummeret (?v=) byttes når en fil i css/ eller js/ endres, også i importkartet nederst.
      Da henter nettleseren de nye filene samlet, og blander ikke gamle og nye. -->
-<link rel="stylesheet" href="css/tokens.css?v=2026-12-14">
-<link rel="stylesheet" href="css/app.css?v=2026-12-14">
+<link rel="stylesheet" href="css/tokens.css?v=2026-12-14-2">
+<link rel="stylesheet" href="css/app.css?v=2026-12-14-2">
 </head>
 <body>
 
@@ -254,7 +254,8 @@
             <input type="text" class="tekstfelt" data-felt="sesongMaaned" placeholder="F.eks. oktober">
           </label>
         </div>
-        <p class="hjelp">Med merkelapp står datoen under tittelen, så lenge undertittelen er tom. Uten merkelapp vises datofeltet.</p>
+        <p class="hjelp" data-nivaa="merkelapp plakat">Datoen står på egen linje under tittelen.</p>
+        <p class="hjelp" data-nivaa="postkort">Med merkelapp står datoen under tittelen, så lenge undertittelen er tom.</p>
       </div>
 
       <div class="felt" data-mal="meny" hidden>
@@ -808,35 +809,35 @@
 
 <!-- html2canvas trengs først ved nedlasting, så den får ikke holde igjen resten av siden. -->
 <script src="js/vendor/html2canvas.min.js" defer></script>
-<script src="js/hytter.js?v=2026-12-14"></script>
+<script src="js/hytter.js?v=2026-12-14-2"></script>
 <!-- Modulene importerer hverandre med relative adresser. Importkartet gir alle samme versjon. -->
 <script type="importmap">
 {
   "imports": {
-    "./js/app.js": "./js/app.js?v=2026-12-14",
-    "./js/konstanter.js": "./js/konstanter.js?v=2026-12-14",
-    "./js/tilstand.js": "./js/tilstand.js?v=2026-12-14",
-    "./js/hjelpere.js": "./js/hjelpere.js?v=2026-12-14",
-    "./js/lagring.js": "./js/lagring.js?v=2026-12-14",
-    "./js/bilder.js": "./js/bilder.js?v=2026-12-14",
-    "./js/maaling.js": "./js/maaling.js?v=2026-12-14",
-    "./js/innhold.js": "./js/innhold.js?v=2026-12-14",
-    "./js/beregn.js": "./js/beregn.js?v=2026-12-14",
-    "./js/karusell.js": "./js/karusell.js?v=2026-12-14",
-    "./js/maler.js": "./js/maler.js?v=2026-12-14",
-    "./js/posttekst.js": "./js/posttekst.js?v=2026-12-14",
-    "./js/forhandsvisning.js": "./js/forhandsvisning.js?v=2026-12-14",
-    "./js/skjema.js": "./js/skjema.js?v=2026-12-14",
-    "./js/render.js": "./js/render.js?v=2026-12-14",
-    "./js/valg.js": "./js/valg.js?v=2026-12-14",
-    "./js/eksport.js": "./js/eksport.js?v=2026-12-14",
-    "./js/hendelser.js": "./js/hendelser.js?v=2026-12-14",
-    "./js/utskrift.js": "./js/utskrift.js?v=2026-12-14",
-    "./js/pdf.js": "./js/pdf.js?v=2026-12-14",
-    "./js/qr.js": "./js/qr.js?v=2026-12-14"
+    "./js/app.js": "./js/app.js?v=2026-12-14-2",
+    "./js/konstanter.js": "./js/konstanter.js?v=2026-12-14-2",
+    "./js/tilstand.js": "./js/tilstand.js?v=2026-12-14-2",
+    "./js/hjelpere.js": "./js/hjelpere.js?v=2026-12-14-2",
+    "./js/lagring.js": "./js/lagring.js?v=2026-12-14-2",
+    "./js/bilder.js": "./js/bilder.js?v=2026-12-14-2",
+    "./js/maaling.js": "./js/maaling.js?v=2026-12-14-2",
+    "./js/innhold.js": "./js/innhold.js?v=2026-12-14-2",
+    "./js/beregn.js": "./js/beregn.js?v=2026-12-14-2",
+    "./js/karusell.js": "./js/karusell.js?v=2026-12-14-2",
+    "./js/maler.js": "./js/maler.js?v=2026-12-14-2",
+    "./js/posttekst.js": "./js/posttekst.js?v=2026-12-14-2",
+    "./js/forhandsvisning.js": "./js/forhandsvisning.js?v=2026-12-14-2",
+    "./js/skjema.js": "./js/skjema.js?v=2026-12-14-2",
+    "./js/render.js": "./js/render.js?v=2026-12-14-2",
+    "./js/valg.js": "./js/valg.js?v=2026-12-14-2",
+    "./js/eksport.js": "./js/eksport.js?v=2026-12-14-2",
+    "./js/hendelser.js": "./js/hendelser.js?v=2026-12-14-2",
+    "./js/utskrift.js": "./js/utskrift.js?v=2026-12-14-2",
+    "./js/pdf.js": "./js/pdf.js?v=2026-12-14-2",
+    "./js/qr.js": "./js/qr.js?v=2026-12-14-2"
   }
 }
 </script>
-<script type="module" src="js/app.js?v=2026-12-14"></script>
+<script type="module" src="js/app.js?v=2026-12-14-2"></script>
 </body>
 </html>

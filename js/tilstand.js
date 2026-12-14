@@ -43,7 +43,7 @@ export function sesongPreset(type, h) {
     },
     booking: {
       sesongMerke: "Påsken 2027",
-      // Uten dato i tittelen (16. oktober 2026). Datoen står i datofeltet, ellers står den dobbelt.
+      // Uten dato i tittelen (16. oktober 2026). Datoen står på egen linje under tittelen, ellers står den dobbelt.
       sesongTittel: "Booking åpner",
       sesongUnder: "",
       sesongTekst: "Send oss ønsket periode, antall personer og kontaktinformasjon, så bekrefter vi og sender lenke til betaling.",
